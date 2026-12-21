@@ -1,0 +1,281 @@
+# Recettes MCP
+
+Contrat vérifié le 21 décembre 2026 dans le [README](https://github.com/FlorianCasse/MCPExcaliDash/blob/bd7142dbc7db6e4ed397d11f0dd3f29050d70d25/README.md)
+et [src/tools.ts de main](https://github.com/FlorianCasse/MCPExcaliDash/blob/bd7142dbc7db6e4ed397d11f0dd3f29050d70d25/src/tools.ts),
+avec les schémas importés (`creation.ts`, `skeletons.ts`, `mutations.ts`,
+`faceplates/operations.ts`, `pptx/index.ts`). Les outils exposés par la connexion
+et leurs schémas priment si le serveur évolue. Les exemples sont des arguments
+d'outils, pas des commandes shell. Remplacer les identifiants synthétiques par
+ceux réellement renvoyés ; ne pas rejouer les créations à l'aveugle.
+
+Accès direct : [profils](#profils-mcp_profile), [police et thème](#police-et-thème),
+[création](#créer-un-dessin), [façades](#façades), [câbles](#câbles-et-routage),
+[flux logiques](#flux-logiques), [exports](#export-pngsvg),
+[téléchargement](#lien-de-téléchargement), [PowerPoint](#refresh_pptx),
+[fonctions à venir](#fonctions-à-venir--ne-pas-exécuter).
+
+## Profils MCP_PROFILE
+
+`MCP_PROFILE` est une configuration du **processus serveur**, pas un argument
+d'outil. Le profil n'est pas modifiable par un appel MCP.
+
+| Profil | Outils exposés sur main | Usage |
+| --- | --- | --- |
+| `read-only` | 10 : `get_theme`, `list_faceplate_models`, `list_collections`, `list_drawings`, `get_drawing`, `mermaid_to_excalidraw`, `list_history`, `export_png`, `export_svg`, `refresh_pptx` | Consultation, conversion sans sauvegarde et exports directs |
+| `edit` (défaut) | 21, dont `create_drawing`, `write_mermaid`, `patch_elements`, `edit_faceplates`, `create_export_link` | Création et édition usuelles |
+| `full` | 22, ajoute `delete_drawing` | Suppression définitive ; inutile pour ces recettes |
+
+Un outil absent peut être exclu par le profil. Ne pas essayer de contourner
+celui-ci ; proposer les opérations disponibles ou demander une connexion adaptée.
+`create_export_link` est exclu de `read-only` : son stockage peut évincer un
+fichier. `refresh_pptx` n'écrit pas dans ExcaliDash, il retourne une présentation.
+
+## Police et thème
+
+1. Appeler `get_theme({})` et lire les rôles actifs. Le thème se choisit côté
+   serveur avec `DEFAULT_THEME=itq`, pas avec `theme:"itq"` dans un export :
+   l'argument `theme` des exports vaut seulement `light` ou `dark`.
+2. Pour Titillium Web, l'exploitant fournit un WOFF2 autorisé dans le slot
+   `FONT_LIBERATION_SANS_WOFF2`, avec `FONT_LIBERATION_SANS_NAME=Titillium Web`
+   et `DEFAULT_FONT_FAMILY=9`. Cette configuration exige un redémarrage géré par
+   l'exploitant. Ne pas installer de police ou redémarrer le serveur implicitement.
+3. Avec le slot configuré, `fontFamily:9` est possible sur les squelettes de texte
+   et les labels. Les façades prennent `DEFAULT_FONT_FAMILY` sans option MCP de
+   police. Sans le fichier fourni, la famille 9 reste Liberation Sans : annoncer
+   ce repli, ne pas prétendre avoir rendu Titillium Web.
+4. Le SVG incorpore par défaut **tout** le fichier de police monté ; vérifier
+   les droits de redistribution et préférer un sous-ensemble fourni adapté.
+   `embedFonts:false` réduit le fichier mais exige la police chez le lecteur.
+
+## Créer un dessin
+
+1. Pour retrouver une cible, appeler `list_drawings({search:"Architecture exemple", limit:20})`
+   puis `get_drawing({drawingId:"dessin-exemple", mode:"full"})`. Ne pas assimiler
+   un résultat de recherche au choix de l'utilisateur si plusieurs dessins correspondent.
+2. Pour un nouveau dessin vide, appeler `create_drawing` avec :
+
+   ```json
+   {"name":"Architecture exemple"}
+   ```
+
+   `collectionId` est facultatif ; utiliser un ID connu de `list_collections({})`
+   si un classement est demandé. Conserver l'ID retourné. `elements` et
+   `appState` omis deviennent `[]` et `{}` ; aucun argument `scene` ici.
+3. Appeler `patch_elements` avec le style explicite de la charte :
+
+   ```json
+   {
+     "drawingId":"dessin-exemple",
+     "operations":[{"action":"add","elements":[
+       {"id":"zone-a","type":"rectangle","x":0,"y":40,"width":480,"height":240,"strokeColor":"#04055A","backgroundColor":"#EEF5FC","fillStyle":"solid","strokeStyle":"dashed","strokeWidth":1,"roughness":0,"roundness":{"type":3,"value":8}},
+       {"type":"text","x":0,"y":0,"text":"Zone A","fontSize":24,"fontFamily":9,"strokeColor":"#04055A","roughness":0},
+       {"id":"gpu-a","type":"rectangle","x":40,"y":100,"width":160,"height":80,"strokeColor":"#04055A","backgroundColor":"#04055A","fillStyle":"solid","strokeWidth":1,"roughness":0,"roundness":{"type":3,"value":8},"label":{"text":"GPU × 4","fontSize":20,"fontFamily":9}},
+       {"id":"stockage-a","type":"rectangle","x":280,"y":100,"width":160,"height":80,"strokeColor":"#04055A","backgroundColor":"#04055A","fillStyle":"solid","strokeWidth":1,"roughness":0,"roundness":{"type":3,"value":8},"label":{"text":"Stockage","fontSize":20,"fontFamily":9}}
+     ]}]
+   }
+   ```
+
+4. La réponse `added` donne un `id` par squelette et un `labelId` pour chaque
+   texte lié. Appeler de nouveau `patch_elements` avec une opération
+   `{"action":"patch","ids":["label-gpu-retourne","label-stockage-retourne"],"properties":{"strokeColor":"#FFFFFF"}}`
+   pour le contraste. Ces deux IDs sont des substitutions, pas des noms à deviner.
+   Sur `main`, `label` n'accepte que `text`, `fontSize` et `fontFamily` : ne pas
+   y ajouter `strokeColor`. Ne pas ajouter les champs de spec `role` ou `accent`.
+5. Conserver les IDs pour `align`, `group` ou `patch` ; ajouter au plus 100
+   squelettes par opération, 500 par appel et 100 opérations par appel.
+   Contrôler ensuite [les neuf règles](style.md).
+
+Une alternative pour une structure logique rapide est
+`write_mermaid({mermaid:"flowchart LR\nA[Source] --> B[Destination]", create:{name:"Flux exemple"}})`.
+Fournir exactement une cible : `create` **ou** `drawingId`. Sur un dessin
+existant, `mode:"append"` est le défaut et place le diagramme en dessous ;
+`mode:"replace"` efface les éléments existants. Le style et le tracé issus du
+convertisseur peuvent nécessiter des retouches : Mermaid ne garantit pas la charte.
+`mermaid_to_excalidraw({mermaid:...})` convertit sans sauvegarder. Réserver
+`replace_scene({drawingId, scene:{elements, appState, files}})` aux remplacements
+complets voulus ; le backend fusionne les fichiers au lieu d'en garantir la suppression.
+
+## Façades
+
+1. Appeler `list_faceplate_models({})`, puis
+   `list_faceplate_models({model:"dell-s5232f-on"})` pour les ports exacts,
+   dimensions, face et hypothèses. Ne pas inventer un modèle, un alias de port
+   ou un port sur une partie non liable. Les quatre modèles de `main` sont
+   `dell-z9864f-on`, `dell-s5232f-on`, `dell-powerscale-f710`, `dell-poweredge-xe9780`.
+2. Appeler `edit_faceplates` pour poser les équipements :
+
+   ```json
+   {
+     "drawingId":"dessin-exemple",
+     "operations":[
+       {"action":"place","model":"dell-s5232f-on","instance":"leaf-a","x":0,"y":0,"label":"Leaf A"},
+       {"action":"place","model":"dell-poweredge-xe9780","instance":"gpu-1","x":0,"y":240,"label":"GPU 1"}
+     ]
+   }
+   ```
+
+3. Conserver `placed` (IDs, groupes et bornes). Une instance doit être unique,
+   même après suppression ; son nom reste réservé dans la scène. L'ID d'un port
+   est stable : `fp:<instance>:<port>`. Les ports sont des ancres schématiques,
+   pas une certification d'emplacement ou de câblage constructeur.
+4. Au plus 60 opérations et 2 000 éléments créés par appel. Les poses précèdent
+   les connexions qui les visent dans la liste atomique.
+
+## Câbles et routage
+
+1. Préparer une matrice explicite `{instance, port} → {instance, port}` avec le
+   réseau et le label utiles. Un port ne reçoit qu'un câble de façade ; ne pas
+   modéliser un breakout ou un agrégat comme plusieurs câbles sur la même ancre.
+2. Après les poses ci-dessus, appeler `edit_faceplates` :
+
+   ```json
+   {
+     "drawingId":"dessin-exemple",
+     "routing":"orthogonal",
+     "operations":[
+       {"action":"connect","from":{"instance":"leaf-a","port":"1"},"to":{"instance":"gpu-1","port":"osfp1"},"network":"fabric","color":"#04055A","label":"Fabric"},
+       {"action":"set_state","instance":"leaf-a","ports":["10"],"state":"seen"}
+     ],
+     "legend":{"labels":{"title":"Légende","free":"Libre","connected":"Connecté","seen":"Vu par le voisin"}}
+   }
+   ```
+
+   Les alias sont ceux du catalogue ; confirmer la compatibilité réelle avant
+   de présenter cette connexion illustrative comme un plan de câblage.
+   `seen` est un état déclaré, pas une observation du réseau par le MCP.
+3. Le routage orthogonal est le défaut. `routing:"straight"` à la racine ou
+   sur un `connect` choisit un tracé direct ; le choix sur `connect` est prioritaire.
+   Le serveur calcule les ancres, sorties de châssis et couloirs : ne pas les réécrire.
+   Une couleur explicite vaut pour un nouveau réseau ; un réseau existant refuse
+   une couleur différente. La légende reflète les réseaux et états présents.
+4. Inspecter `routing.unrouted` et l'export. Si un nouveau câble est refusé,
+   agrandir le couloir plutôt que prétendre que le tracé est valide. Pour un seul
+   réseau, prévoir 4 unités de marge de chaque côté et 3 entre pistes :
+   60 pistes demandent au moins 185 unités. Le routeur garde son bord de sortie.
+5. Après un déplacement manuel, demander le recalcul seul :
+   `edit_faceplates({drawingId:"dessin-exemple", operations:[], routing:"orthogonal"})`.
+   Chaque appel recalcule les câbles orthogonaux vivants et peut remplacer des
+   retouches manuelles de tracé. Un câble existant impossible à router peut être
+   conservé et signalé ; ce n'est pas une validation réussie.
+6. Les câbles ont des IDs générés, pas d'opération `disconnect` dédiée. Une
+   suppression demandée passe par `patch_elements`/`delete` ; supprimer un câble
+   ne recalcule pas l'état des ports. Contrôler les états après cette modification.
+
+Sur `main`, certains contours/câbles de façades sont encore à 2 px. Ne pas
+annoncer une conformité automatique au trait 1 px prévu par #41.
+
+## Flux logiques
+
+Pour relier les deux boîtes de l'exemple, appeler `patch_elements` :
+
+```json
+{
+  "drawingId":"dessin-exemple",
+  "operations":[{"action":"add","elements":[
+    {"type":"arrow","start":{"id":"gpu-a"},"end":{"id":"stockage-a"},"strokeColor":"#04055A","strokeStyle":"dashed","strokeWidth":1,"roughness":0,"label":{"text":"1 · Données","fontSize":20,"fontFamily":9}}
+  ]}]
+}
+```
+
+Ce tracé automatique est direct, pas un routage orthogonal. Pour un coude
+explicite, une `arrow` peut fournir `x`, `y` et `points`, par exemple
+`{"type":"arrow","x":200,"y":140,"points":[[0,0],[40,0],[40,80],[80,80]],"strokeStyle":"dashed","strokeWidth":1,"roughness":0}`.
+Sans `start`/`end`, cette polyligne n'est pas liée aux boîtes. Si les boîtes
+bougent, son tracé doit être revu. Le routeur de façades ne route pas ces flux.
+
+## Export PNG/SVG
+
+1. Appeler `export_png({drawingId:"dessin-exemple", scale:2, theme:"light", transparent:false, padding:20})`.
+2. Inspecter l'image MCP : labels, couloirs, contraste, légende, taille projetée.
+3. Pour le fichier vectoriel, appeler
+   `export_svg({drawingId:"dessin-exemple", scale:2, embedFonts:true})`.
+   Le contenu `text` contient le fichier dans `base64`, à décoder ; le contenu
+   `image` de cet outil est seulement l'aperçu PNG. Les exports ne modifient pas le dessin.
+4. `scale` vaut 1, 2 ou 3 ; `padding` est un entier de 0 à 1000. Fournir
+   éventuellement **soit** `frameId`, **soit** `elementIds` (1–1000 IDs vivants
+   uniques). Un rectangle ou groupe logique n'est pas un frame. La sélection
+   ajoute les textes liés, pas tous les membres d'un groupe. Un frame exporte
+   ses enfants déclarés par `frameId`, pas tout ce qui est visuellement dedans.
+
+Les erreurs de ressource image non incorporée ou de taille d'export ne se
+résolvent pas en téléchargeant arbitrairement des images : réduire la vue,
+sélectionner un sous-ensemble ou signaler la ressource non exportable.
+
+## Lien de téléchargement
+
+1. Si le profil l'expose, appeler
+   `create_export_link({drawingId:"dessin-exemple", format:"svg", scale:2, embedFonts:true})`.
+   `format` est obligatoire (`png` ou `svg`) ; les autres options reprennent celles
+   des exports. Il n'existe pas de paramètre `delivery` sur les exports directs.
+2. Lire `download.url` si présent, sinon `download.path` à résoudre avec la base
+   MCP configurée connue de l'utilisateur. Ne pas inventer de base publique à
+   partir d'une URL de dessin. Afficher l'échéance `expiresAt` et préciser que le
+   téléchargement nécessite le Bearer distinct `DOWNLOAD_AUTH_TOKEN`, géré hors
+   conversation. Ne jamais incorporer de valeur de jeton dans le lien ou le message.
+3. Le stockage est en mémoire, au plus 32 fichiers/64 Mio. Expiration, éviction
+   ou redémarrage invalident le lien ; la durée annoncée est une limite haute
+   (300 s par défaut). Régénérer si nécessaire : le nouveau rendu lit le dessin
+   **courant**, il ne récupère pas forcément la même version.
+
+## refresh_pptx
+
+1. Obtenir le fichier PowerPoint de l'utilisateur. Les **images** ciblées doivent
+   avoir un hyperlien vers `/shared/<drawingId>` ou `/editor/<drawingId>` de la
+   base ExcaliDash configurée. Un lien dans un texte séparé ne suffit pas.
+2. Encoder le fichier complet en base64 standard, avec padding, sans préfixe
+   `data:` ni saut de ligne, puis appeler `refresh_pptx` avec les arguments :
+
+   ```json
+   {"pptxBase64":"<base64-du-fichier-fourni>","format":"svg","scale":2,"theme":"light","transparent":false,"padding":10}
+   ```
+
+   Le champ ci-dessus est un substitut, pas un fichier de test. Si la base publique
+   des hyperliens diffère de celle du backend, fournir `drawingUrlPattern` avec
+   cette base **littérale**, et non une expression régulière.
+3. Décoder `pptxBase64` retourné dans un nouveau fichier et examiner `refreshed`,
+   `skipped` et `errors`. Une image en erreur reste inchangée ; ne pas annoncer
+   que tout le deck est à jour si des erreurs subsistent. `svg` inclut un PNG
+   de secours ; cet outil conserve les images en place, il ne crée pas de slides.
+4. Limites principales : entrée ZIP 6 Mio (8 388 608 caractères base64), 32 dessins
+   distincts, 32 Mio décompressés. La réponse peut dépasser 40 Mio ; vérifier
+   que le client peut la recevoir. Pour de gros decks, renvoyer à la CLI
+   `refresh-pptx` existante et à l'aide du dépôt serveur, sans inventer d'outil MCP.
+   L'option `embedFonts` n'est pas un argument de `refresh_pptx` sur `main`.
+
+## Fonctions à venir : ne pas exécuter
+
+| Fonction | Statut et usage prévu |
+| --- | --- |
+| `get_style_guide`, `check_style` | **À venir**, #41. Valeurs du thème et contrôle côté serveur ; long guide dans [style.md](style.md). Découvrir les schémas livrés avant tout appel. |
+| `set_animation`, `export_animation` | **À venir**, #44. Stocker un scénario d'étapes puis exporter HTML/SVG animé, étapes PNG et, dans le lot vidéo, MP4/GIF. Aucun de ces exports n'est fourni aujourd'hui par les outils PNG/SVG fixes. |
+| `FACEPLATE_IMAGES_DIR` | **À venir**, #40 lot 1. Slot en lecture seule pour images et correspondances de ports fournies par l'utilisateur, avec repli sur façade dessinée. Ce n'est ni un outil MCP ni un paramètre `place`. |
+| `import-vssx` | **À venir**, #40 lot 2. CLI du dépôt MCP, pas outil MCP ; usage prévu ci-dessous, aucune syntaxe de commande promise. |
+
+Pour une demande d'animation, préparer un scénario avec les vrais IDs des
+éléments, l'ordre, les apparitions/tracés/surbrillances et le sens des flux.
+La [spec #44](https://github.com/FlorianCasse/MCPExcaliDash/blob/florian/excalidash-animation/docs/specs/excalidash-animation.md)
+prévoit HTML avec replay/pas à pas et état final seul en mouvement réduit, ainsi
+que des étapes PowerPoint ; les fragments d'étape ne sont pas pris en charge par
+`refresh_pptx` sur `main`. Livrer un export fixe et le scénario si utile.
+
+### Usage prévu de la CLI import-vssx (à venir)
+
+L'utilisateur lance cette CLI dans le dépôt MCP sur ses propres fichiers `.vssx`,
+après livraison du lot 2 et lecture de son aide effective. Ne pas inventer de
+nom de script npm, de flags ou de commande actuellement exécutable.
+
+1. Lister les formes : nom, taille, images et points de connexion. L'utilisateur
+   choisit une forme et un nom de modèle ; le nom du fichier n'est pas le modèle.
+2. Importer l'image et produire une correspondance de ports dans le futur slot
+   `FACEPLATE_IMAGES_DIR`. PNG/JPEG/BMP d'abord ; conversion EMF ultérieure ou
+   dépendance optionnelle de l'importeur, jamais exigée par le serveur.
+3. Ignorer les sous-formes vectorielles ; regrouper les points en ports de façon
+   déterministe et corrigeable. Sans point exploitable, utiliser une correspondance
+   manuelle. Plusieurs images peuvent nécessiter une composition par l'importeur.
+4. Vérifier le calage des ancres et l'échelle commune 19 pouces/hauteur en U avant
+   de mélanger façades dessinées et images. L'utilisateur vérifie ses droits d'usage.
+
+Ne télécharger, ouvrir ou extraire aucun stencil constructeur pour illustrer
+ce skill. Aucune image ni stencil n'y est fourni. Ces étapes décrivent une
+fonction future, pas une autorisation de traiter des fichiers réels pendant
+la rédaction du skill. Voir les décisions de l'[issue #40](https://github.com/FlorianCasse/MCPExcaliDash/issues/40).
