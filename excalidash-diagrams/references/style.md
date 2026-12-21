@@ -51,8 +51,8 @@ redimensionner séparément leurs ancres pour imiter une boîte logique.
 
 La grille de 20, les tailles et écarts ci-dessus sont des repères de composition,
 pas une exigence d'échelle physique. Une baie utilise sa propre grille en U.
-Quand les quatre réseaux d'une usine IA rendent la vue trop dense, produire
-une vue par réseau plutôt que multiplier couleurs et croisements.
+Commencer par la vue de décision, puis produire les vues par réseau de
+[la recette choisie](templates.md), avec leurs liaisons recalculées.
 
 ## Appliquer avec les outils actuels
 
@@ -75,10 +75,10 @@ une vue par réseau plutôt que multiplier couleurs et croisements.
 
 ## Contrôles à venir (#41)
 
-`get_style_guide` et `check_style` sont **à venir**, absents de `main` à la
-vérification. Ne pas exécuter leurs exemples de spec comme des outils disponibles.
+`check_style` est **à venir**, absent de `main` à la vérification.
+Ne pas exécuter ses exemples de spec comme ceux d'un outil disponible.
 Le long guide et ses exemples restent dans ce skill ; ne pas réintroduire sa
-duplication dans le serveur. Après livraison, découvrir leurs schémas effectifs.
+duplication dans le serveur. Après livraison, découvrir le schéma effectif.
 `check_style` est prévu en lecture seule, avec des avertissements, sans correction
 automatique. Continuer la relecture visuelle même si aucun avertissement ne remonte.
 

@@ -1,8 +1,9 @@
 # Quatre recettes paramétrées
 
 Ces modèles composent les outils existants ; ils ne désignent pas quatre outils
-MCP supplémentaires. Choisir la vue avant de développer l'inventaire. Les noms
-et nombres ci-dessous sont synthétiques ; remplacer les paramètres par les
+MCP supplémentaires. Commencer par une vue de décision, puis ses vues par réseau.
+Les détails de ports vont en annexe. Les noms et nombres ci-dessous sont
+synthétiques ; remplacer les paramètres par les
 entrées fournies, sans inventer de capacité matérielle.
 
 Socle commun : découvrir les outils, `get_theme({})`, puis `create_drawing`
@@ -11,8 +12,40 @@ ou `get_drawing({drawingId, mode:"full"})`. Construire par `patch_elements`
 avec `export_png({drawingId, scale:2})`. Les formes exactes des opérations et le
 style explicite sont dans [recipes.md](recipes.md), les neuf règles dans
 [style.md](style.md). Pour les façades : catalogue, pose, puis connexion de ports.
+Sur un serveur ancien, rester en lecture selon [C34](recipes.md#découvrir-les-capacités-c34).
+
+## Construire les vues d'un même modèle
+
+- Nommer la décision dans le titre de la première vue ; montrer les faits connus,
+  les hypothèses et les données manquantes qui empêchent de trancher.
+- Dériver la synthèse et chaque vue réseau d'une même entrée versionnée. Garder
+  une clé d'équipement commune entre vues et annexe, avec les IDs propres à chaque
+  dessin. Couleurs et ordre de légende restent stables ; ne pas additionner les
+  équipements répétés entre vues comme s'il s'agissait de matériel supplémentaire.
+- Construire ensuite une vue par réseau fourni (fabric, frontal/`frontend`,
+  backend, gestion selon le cas). Pour VCF, baie et flux, reprendre les réseaux
+  réels de l'entrée sans inventer ceux qui manquent. Une vue non documentée reste
+  signalée « données manquantes », pas transformée en topologie supposée.
+- Reposer les composants et recalculer les liaisons de chaque sous-ensemble.
+  Un recadrage conserve les détours de la vue globale. Ne pas chercher un réglage
+  serveur de minimisation des croisements : sur le cas synthétique à 11 équipements,
+  la sortie au bord proche passe de 88 à 128 croisements sur une seule vue ; quatre
+  vues réseau recalculées donnent 9, 2, 2 et 2. Ce sont des mesures de ce cas,
+  pas une promesse pour tout dessin ([#43](https://github.com/FlorianCasse/MCPExcaliDash/issues/43)).
+- Garder les matrices de ports/débits et les façades détaillées en annexe, reliées
+  par les mêmes clés. Vérifier chaque export, y compris les titres et tracés ratés.
 
 ## 1. Usine IA
+
+**Vue de décision d'abord — « Où sont les chemins redondants ; quels débits et
+quelle sursouscription restent hypothétiques ? »** Montrer spine/leaf, calcul GPU
+et stockage sous forme agrégée. Un second chemin n'est redondant que si ses
+dépendances sont documentées ; laisser débit et sursouscription « à confirmer »
+sans vitesses de liens et hypothèses de charge fournies.
+
+**Puis vues par réseau** : fabric, frontal, backend et gestion selon l'inventaire,
+chacune recomposée avec ses seules liaisons ; ne pas confondre réseau de montées
+et réseau de gestion. Ports et câblage complet restent en annexe.
 
 **Entrées minimales** : nombre de spines et de leafs, serveurs GPU et stockage
 (ou groupes et quantités), appartenance aux réseaux `fabric`, `frontend`,
@@ -43,11 +76,10 @@ de chaque réseau est celui fourni par l'utilisateur, pas une topologie présum�
    Ne pas déduire un maillage complet, une redondance ou un débit du seul nom spine/leaf.
 4. Garder le chemin étudié en corail ; les autres restent navy/gris et sont nommés.
    Pour une vue câblage, fournir une couleur sobre explicite par réseau et demander
-   la légende dérivée. Découper en vues fabric/frontend/backend/gestion si nécessaire.
+   la légende dérivée dans les vues fabric/frontend/backend/gestion prévues.
 
-**Vue projetable** : une vue logique avec quatre zones réseau identifiables,
-deux ou trois niveaux de lecture et des quantités agrégées ; les ports détaillés
-vivent dans des vues de câblage séparées.
+**Vue projetable** : décision en synthèse, deux ou trois niveaux de lecture et
+quantités agrégées, puis les vues réseau ; les ports détaillés restent en annexe.
 
 **Point de contrôle** : chaque relation fournie est représentée une fois dans la
 bonne vue ; quantités, unités et totaux conformes à l'inventaire ; nombre de GPU
@@ -61,9 +93,21 @@ sa façade précise relève du catalogue serveur, pas d'un outil « usine IA ».
 
 ## 2. VCF
 
+**Vue de décision d'abord — « Que reste-t-il après la perte d'un hôte, sous quelle
+politique ? »** Séparer domaine de gestion et workloads, agréger les hôtes par
+cluster et afficher les hypothèses vSAN et frontières NSX. Pour N hôtes de capacité
+brute identique C fournie, il reste (N−1)C bruts après perte d'un hôte, avant réservations
+et politique de stockage ; sans ces données, capacité utile et tenue de charge
+restent indéterminées. Ce calcul ne prouve pas la disponibilité des services.
+
+**Puis vues par réseau** : décomposer les relations fournies (gestion, stockage
+vSAN, flux de workloads/NSX, par exemple), sans les assimiler à des câbles physiques.
+Recalculer chaque vue ; détails d'interfaces et de ports en annexe.
+
 **Entrées minimales** : domaines de workload, clusters par domaine, nombre
 d'hôtes, rôle de gestion s'il est présent, relations NSX et vSAN attendues,
-liaisons externes et séparation logique/physique à expliquer. Ne pas déduire
+liaisons externes, réseaux et séparation logique/physique à expliquer ; capacité
+par hôte, réservations et politique si un résultat chiffré est demandé. Ne pas déduire
 une architecture ou des minima de support d'une simple version VCF.
 
 **Recette** :
@@ -81,8 +125,9 @@ une architecture ou des minima de support d'une simple version VCF.
 4. Exporter avec `export_png` et `export_svg`. Pour un dessin existant, modifier
    les éléments ciblés avec `patch` au lieu de remplacer tous les domaines.
 
-**Vue projetable** : une instance ou un périmètre fourni, domaines visibles,
-clusters agrégés « Hôtes × N », NSX et vSAN lisibles sans détail par VM.
+**Vue projetable** : état après perte d'un hôte et limites du calcul en synthèse,
+puis vues réseau avec domaines visibles et clusters agrégés « Hôtes × N » ; NSX
+et vSAN lisibles sans détail par VM.
 
 **Point de contrôle** : domaine/cluster/hôtes cohérents avec les entrées,
 portée de NSX et vSAN explicite, frontières logiques non confondues avec le
@@ -94,9 +139,20 @@ de modèle qui inventerait les contraintes VCF.
 
 ## 3. Vue baie en U
 
+**Vue de décision d'abord — « Un intervalle libre contigu suffit-il pour ce
+matériel ? »** Montrer l'occupation en U et la hauteur demandée, pas seulement le
+total libre. Exemple synthétique : dans 12U, U1–4 et U8–12 occupés laissent U5–7 ;
+3U tiennent, 4U ne tiennent pas. Si une réservation ou une hauteur manque, le
+verdict reste à valider. Les faces avant/arrière partagent la même occupation.
+
+**Puis vues par réseau** : élévation de référence, puis brassage éclaté pour
+chaque réseau fourni ; conserver les clés d'équipement et recalculer les câbles
+hors de la synthèse. Les ports détaillés vont en annexe.
+
 **Entrées minimales** : capacité `H` en U, numérotation (par défaut U1 en bas,
 à confirmer si ambiguë), liste `{nom, uBas, hauteurU}`, face représentée,
-modèle facultatif du catalogue et emplacements libres à montrer.
+réservations, hauteur du matériel à ajouter, réseaux de brassage, modèle facultatif
+du catalogue et emplacements libres à montrer.
 
 **Recette** :
 
@@ -132,9 +188,9 @@ modèle facultatif du catalogue et emplacements libres à montrer.
    dans la colonne `x=680`, à `y=20` et `y=80`, au lieu de `-24` et `36`.
    Contrôler au PNG que les noms ne recouvrent ni les ports ni les U voisins.
 
-**Vue projetable** : occupation par blocs et plages U sur une diapositive ;
-façades détaillées en vues supplémentaires. Une baie 42U complète n'est pas une
-vue de lecture port par port.
+**Vue projetable** : intervalle libre et hauteur demandée sur la première vue,
+puis brassage par réseau ; façades et ports détaillés en annexe. Une baie 42U
+complète n'est pas une vue de lecture port par port.
 
 **Point de contrôle** : inventaire complet, U libres explicites, pas de débordement
 ni chevauchement, numérotation et face correctes, largeur et échelle communes,
@@ -147,9 +203,19 @@ modèles ; le slot d'images **à venir** ne doit pas être supposé disponible.
 
 ## 4. Flux réseau
 
+**Vue de décision d'abord — « Quel trajet est observé, lequel reste à valider ? »**
+Une source, une cible, un sens et les zones traversées ; nommer le statut de chaque
+segment. Exemple synthétique : source A → service B observé à la date fournie,
+puis B → stockage C à valider. Un trajet projeté n'est pas une observation.
+
+**Puis vues par réseau** : décomposer ce trajet selon les réseaux réellement
+traversés, avec les mêmes numéros d'étape et des liaisons recalculées. Les numéros
+renvoient aux protocoles et ports de l'annexe ; pas de détail de ports dans la synthèse.
+
 **Entrées minimales** : sources, destinations, zones traversées, ordre des
 étapes, sens, protocole/port ou libellé métier fourni et flux à mettre en avant.
-Préciser si la demande porte sur un flux logique ou du câblage physique.
+Préciser les réseaux, les segments observés (source/date) ou à valider, et si la
+demande porte sur un flux logique ou du câblage physique.
 
 **Recette** :
 
@@ -164,11 +230,13 @@ Préciser si la demande porte sur un flux logique ou du câblage physique.
    ne suffit pas. Corail pour un seul parcours ; autres flux navy/gris.
    Pour des câbles de ports physiques, basculer vers `edit_faceplates`/`connect`.
 4. Exporter le résultat fixe avec `export_png` ou `export_svg`. Une demande
-   animée reste un scénario textuel tant que `set_animation` et
+   animée suit [six étapes explicites au plus](recipes.md#scénario-danimation-explicite-à-venir-44)
+   et reste un scénario textuel tant que `set_animation` et
    `export_animation` sont **à venir** ; ne pas promettre de vidéo produite.
 
-**Vue projetable** : un parcours principal, quelques zones et des étapes lisibles,
-avec les retours dessinés seulement s'ils apportent une information.
+**Vue projetable** : statut observé/à valider sur le parcours principal en première
+vue, puis vues réseau ; quelques zones et étapes lisibles, avec les retours
+dessinés seulement s'ils apportent une information.
 
 **Point de contrôle** : sens et ordre conformes aux entrées, labels lisibles,
 pas de confusion entre port de protocole et port de façade, aucune règle

@@ -8,11 +8,36 @@ et leurs schémas priment si le serveur évolue. Les exemples sont des arguments
 d'outils, pas des commandes shell. Remplacer les identifiants synthétiques par
 ceux réellement renvoyés ; ne pas rejouer les créations à l'aveugle.
 
-Accès direct : [profils](#profils-mcp_profile), [police et thème](#police-et-thème),
+Accès direct : [capacités](#découvrir-les-capacités-c34), [profils](#profils-mcp_profile),
+[onglets ouverts](#onglets-ouverts-c35), [police et thème](#police-et-thème),
 [création](#créer-un-dessin), [façades](#façades), [câbles](#câbles-et-routage),
 [flux logiques](#flux-logiques), [exports](#export-pngsvg),
 [téléchargement](#lien-de-téléchargement), [PowerPoint](#refresh_pptx),
 [fonctions à venir](#fonctions-à-venir--ne-pas-exécuter).
+
+## Découvrir les capacités (C34)
+
+1. Avant de choisir une recette ou d'appeler un outil, examiner la liste d'outils
+   et les schémas d'entrée **du profil courant**. Un exemple ou une spec ne prouve
+   pas qu'une option est livrée. Ne transmettre que les champs publiés, avec leur
+   casse exacte, leur cardinalité et leurs contraintes ; ne pas tester la prise en
+   charge d'un champ en lançant une écriture.
+2. Sur un serveur ancien ou dont le contrat ne peut pas être confirmé, **rester
+   en lecture** : lectures disponibles, conversion sans sauvegarde et exports
+   directs si leurs schémas sont connus. Préparer les modifications hors serveur
+   comme brouillon ; faire vérifier la version/connexion par l'exploitant avant
+   de reprendre l'édition. Le numéro MCP `0.1.0` ne suffit pas à identifier une
+   révision de code. Un outil absent peut aussi être masqué par le profil.
+3. [C34 / #56](https://github.com/FlorianCasse/MCPExcaliDash/issues/56) : sur le
+   `main` vérifié, des options inconnues sont retirées avant traitement. Un succès
+   ne signifie donc pas qu'elles ont été appliquées. Par exemple, `frameID`,
+   `elementId` ou `frameIds` ne remplacent pas `frameId` ou `elementIds` : un export
+   peut porter sur **tout le dessin**. Contrôler le périmètre rendu avant remise.
+4. Ne jamais inventer `dryRun` ou `baseVersion` pour protéger une mutation : sur
+   ce serveur, `replace_scene` et un `patch_elements` de suppression peuvent écrire
+   malgré ces champs. `create_drawing` attend les champs au premier niveau,
+   pas un objet `scene`. L'absence d'aperçu ou de précondition livrée ne se contourne
+   pas avec des arguments futurs. Cette discipline client ne corrige pas le serveur.
 
 ## Profils MCP_PROFILE
 
@@ -29,6 +54,39 @@ Un outil absent peut être exclu par le profil. Ne pas essayer de contourner
 celui-ci ; proposer les opérations disponibles ou demander une connexion adaptée.
 `create_export_link` est exclu de `read-only` : son stockage peut évincer un
 fichier. `refresh_pptx` n'écrit pas dans ExcaliDash, il retourne une présentation.
+
+## Onglets ouverts (C35)
+
+Avant **tout remplacement, toute restauration ou toute suppression en cascade
+par le MCP**, fermer ou recharger **tous** les onglets ExcaliDash ouverts sur ce
+dessin, puis rouvrir depuis le serveur après l'opération. Cela couvre
+`replace_scene`, `write_mermaid` en `mode:"replace"`, `restore_snapshot` (source
+locale ou backend) et `patch_elements`/`delete` avec ses textes liés supprimés.
+
+1. Lire la cible complète, sa version et les éléments affectés. Préférer une
+   copie de travail pour une présentation ; sur place, conserver une référence
+   antérieure et faire valider les pertes. Les repères locaux sont éphémères,
+   pas une sauvegarde durable.
+2. Laisser finir les sauvegardes locales et suspendre l'édition. Fermer les
+   onglets concernés ; si l'utilisateur choisit le rechargement, les recharger
+   avant l'appel et ne plus y éditer jusqu'à la réouverture finale. Demander aux
+   autres éditeurs concernés de faire de même. Si l'isolement ne peut pas être
+   confirmé, différer l'opération destructive et préparer le delta hors serveur.
+3. Effectuer uniquement l'opération convenue avec les champs réellement exposés.
+   Sur conflit ou réponse incertaine, relire avant de réessayer ; ne pas rejouer
+   aveuglément. Le serveur actuel peut réappliquer un remplacement à une version
+   plus récente : son contrôle de version ne garantit pas le delta approuvé.
+4. Relire la scène persistée avec `get_drawing`, vérifier retraits, ordre et valeurs,
+   puis rouvrir le dessin **depuis le serveur** (ou recharger de nouveau les onglets
+   conservés) avant de reprendre l'édition. Inspecter le PNG de la scène finale.
+
+[C35 / #57](https://github.com/FlorianCasse/MCPExcaliDash/issues/57) concerne
+l'éditeur web ExcaliDash 0.7.0 : après un PUT accepté, un onglet peut conserver un
+élément absent de la scène persistée et le réintroduire lors de sa sauvegarde,
+sans conflit 409. Une restauration peut aussi perdre face à des révisions locales
+plus récentes. La chaîne démontrée concerne le PUT ; la restauration backend par
+POST doit être testée séparément. Le contournement couvre les deux par précaution,
+sans promettre de résoudre les éditeurs concurrents inconnus ni le défaut amont.
 
 ## Police et thème
 
@@ -94,6 +152,7 @@ convertisseur peuvent nécessiter des retouches : Mermaid ne garantit pas la cha
 `mermaid_to_excalidraw({mermaid:...})` convertit sans sauvegarder. Réserver
 `replace_scene({drawingId, scene:{elements, appState, files}})` aux remplacements
 complets voulus ; le backend fusionne les fichiers au lieu d'en garantir la suppression.
+Avant un remplacement, appliquer [la procédure des onglets ouverts](#onglets-ouverts-c35).
 
 ## Façades
 
@@ -160,6 +219,7 @@ complets voulus ; le backend fusionne les fichiers au lieu d'en garantir la supp
 6. Les câbles ont des IDs générés, pas d'opération `disconnect` dédiée. Une
    suppression demandée passe par `patch_elements`/`delete` ; supprimer un câble
    ne recalcule pas l'état des ports. Contrôler les états après cette modification.
+   Appliquer [C35](#onglets-ouverts-c35) avant toute suppression en cascade.
 
 Sur `main`, certains contours/câbles de façades sont encore à 2 px. Ne pas
 annoncer une conformité automatique au trait 1 px prévu par #41.
@@ -172,10 +232,17 @@ Pour relier les deux boîtes de l'exemple, appeler `patch_elements` :
 {
   "drawingId":"dessin-exemple",
   "operations":[{"action":"add","elements":[
-    {"type":"arrow","start":{"id":"gpu-a"},"end":{"id":"stockage-a"},"strokeColor":"#04055A","strokeStyle":"dashed","strokeWidth":1,"roughness":0,"label":{"text":"1 · Données","fontSize":20,"fontFamily":9}}
+    {"type":"arrow","start":{"id":"gpu-a"},"end":{"id":"stockage-a"},"strokeColor":"#04055A","strokeStyle":"dashed","strokeWidth":1,"roughness":0,"label":{"text":"1","fontSize":20,"fontFamily":9}},
+    {"type":"text","x":200,"y":200,"text":"1 · Données","fontSize":20,"fontFamily":9,"strokeColor":"#04055A","roughness":0}
   ]}]
 }
 ```
+
+Le couloir entre les rectangles va de x=200 à x=280, soit 80 unités : seul
+le numéro « 1 » reste sur la flèche. La clé « 1 · Données » est un texte libre
+à y=200, sous les rectangles qui finissent à y=180 ; elle ne les recouvre plus.
+Inclure ce texte libre dans une sélection d'export partielle : il n'est pas lié
+à la flèche. Vérifier les métriques de la police effective dans le PNG final.
 
 Ce tracé automatique est direct, pas un routage orthogonal. Pour un coude
 explicite, une `arrow` peut fournir `x`, `y` et `points`, par exemple
@@ -246,17 +313,51 @@ sélectionner un sous-ensemble ou signaler la ressource non exportable.
 
 | Fonction | Statut et usage prévu |
 | --- | --- |
-| `get_style_guide`, `check_style` | **À venir**, #41. Valeurs du thème et contrôle côté serveur ; long guide dans [style.md](style.md). Découvrir les schémas livrés avant tout appel. |
+| `check_style` | **À venir**, #41. Valeurs du thème et contrôle côté serveur ; long guide dans [style.md](style.md), sans outil de guide serveur supplémentaire. Découvrir le schéma livré avant tout appel. |
 | `set_animation`, `export_animation` | **À venir**, #44. Stocker un scénario d'étapes puis exporter HTML/SVG animé, étapes PNG et, dans le lot vidéo, MP4/GIF. Aucun de ces exports n'est fourni aujourd'hui par les outils PNG/SVG fixes. |
 | `FACEPLATE_IMAGES_DIR` | **À venir**, #40 lot 1. Slot en lecture seule pour images et correspondances de ports fournies par l'utilisateur, avec repli sur façade dessinée. Ce n'est ni un outil MCP ni un paramètre `place`. |
 | `import-vssx` | **À venir**, #40 lot 2. CLI du dépôt MCP, pas outil MCP ; usage prévu ci-dessous, aucune syntaxe de commande promise. |
 
-Pour une demande d'animation, préparer un scénario avec les vrais IDs des
-éléments, l'ordre, les apparitions/tracés/surbrillances et le sens des flux.
-La [spec #44](https://github.com/FlorianCasse/MCPExcaliDash/blob/florian/excalidash-animation/docs/specs/excalidash-animation.md)
-prévoit HTML avec replay/pas à pas et état final seul en mouvement réduit, ainsi
-que des étapes PowerPoint ; les fragments d'étape ne sont pas pris en charge par
-`refresh_pptx` sur `main`. Livrer un export fixe et le scénario si utile.
+### Scénario d'animation explicite (à venir, #44)
+
+`set_animation` et `export_animation` restent **à venir** dans
+[l'issue #44](https://github.com/FlorianCasse/MCPExcaliDash/issues/44). Ne pas les
+appeler et ne pas inventer leur JSON. Aujourd'hui, préparer un scénario textuel
+et un export PNG fixe ; annoncer précisément ces seuls livrables obtenus.
+
+Choisir **six étapes au plus**, selon le trajet et la décision à raconter, sur
+un dessin de présentation dédié. Ne pas retenir le scénario implicite par ordre
+de création : le cas à 11 équipements étudié conduit à 26 étapes, environ **33,2 s**,
+sans flux déduit, et dépasserait les 20 s vidéo de la spec examinée. Ces durées
+sont des mesures et limites de cette spec, pas un contrat d'outil livré.
+
+Exemple synthétique à adapter (omettre les étapes sans données, sans les inventer) :
+
+| Étape | Histoire et effet envisagé | Cibles à résoudre dans la même version |
+| --- | --- | --- |
+| 1 | Contexte et question de décision : apparition | Titre, zones utiles et hypothèses |
+| 2 | Point de départ : apparition du calcul | Boîtes de calcul et leurs textes |
+| 3 | Traversée du fabric : tracé progressif | Liaisons du premier chemin confirmé |
+| 4 | Trajet vers le stockage : flux orienté | Liaisons et destination, sens explicite |
+| 5 | Second chemin : tracé puis surbrillance | Chemin alternatif seulement s'il est fourni |
+| 6 | Décision et incertitudes : accent | Point de décision, débits/sursouscription à valider |
+
+Pour chaque étape, noter les vrais IDs renvoyés, les ensembles de châssis/éléments
+et réseaux concernés, l'effet, l'ordre, le sens du flux et la durée souhaitée.
+Un pointillé seul ne définit pas un flux animé. Résoudre les cibles à la même
+version et revalider après tout changement ; ne pas fusionner silencieusement
+des étapes choisies. Estimer durée et taille, puis contrôler les textes à la
+résolution du support avant la future capture.
+
+L'animation envisagée porte sur le dessin entier : des éléments non ciblés peuvent
+rester visibles. Une sélection d'effet n'est pas un recadrage ni une expurgation ;
+la copie de présentation doit contenir seulement ce qui peut être remis.
+Après livraison de #44, redécouvrir les schémas et les limites effectifs avant de
+choisir les sorties : étapes PNG pour insertion manuelle et repli fixe, HTML
+autonome pour replay/pas à pas, état final en mouvement réduit ; MP4/GIF après
+livraison et vérification dans les lecteurs visés. Les étapes PowerPoint restent
+**à venir** ; `refresh_pptx` sur `main` ne gère pas les fragments d'étape et ne
+crée pas de diapositives successives.
 
 ### Usage prévu de la CLI import-vssx (à venir)
 
