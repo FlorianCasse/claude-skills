@@ -7,6 +7,7 @@ A collection of custom skills for [Claude Code](https://claude.com/claude-code) 
 | Skill | Description |
 |---|---|
 | [vcf-research](vcf-research/) | Research VMware Cloud Foundation 9 and its ecosystem (vSphere 9, vSAN 9, NSX 9, VKS, VCFA, VCF Operations) using Broadcom TechDocs and trusted community blogs |
+| [excalidash-diagrams](excalidash-diagrams/) | Compose architecture, topology, equipment faceplate, cabling and rack diagrams in ExcaliDash with readable styles, parameterized recipes, PNG/SVG exports and PowerPoint refresh workflows |
 
 ## What Are Skills?
 
