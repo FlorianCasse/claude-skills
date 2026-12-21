@@ -26,15 +26,19 @@ l'accès aux dessins, la géométrie des façades, le routage, le rendu et Power
 ## Conduire le travail
 
 1. Identifier le dessin cible (nouveau ou existant), le public, la question à
-   expliquer et la vue attendue : logique, physique, câblage ou occupation en U.
+   trancher et le support attendu. Chaque modèle commence par une **vue de décision**
+   dont le titre nomme la décision, puis ses vues par réseau ; les ports vont en annexe.
    Demander seulement les informations manquantes qui changent le résultat.
-2. Découvrir les outils réellement exposés par la connexion MCP et appeler
-   `get_theme({})`. Le profil peut masquer des outils. Les exemples des références
-   décrivent `main` au 21 décembre 2026 ; le schéma exposé fait foi à l'exécution.
+2. Découvrir d'abord les outils **et leurs schémas** exposés par le profil courant,
+   puis appeler `get_theme` s'il est disponible. Ne fournir que les champs proposés :
+   un ancien serveur peut ignorer des options inconnues et écrire quand même (C34).
+   Sur un serveur ancien ou de contrat incertain, **s'en tenir à la lecture** ;
+   voir [la découverte des capacités](references/recipes.md#découvrir-les-capacités-c34).
 3. Pour un dessin existant, lire `get_drawing` avant de modifier. Préserver les
    éléments hors demande ; ne remplacer la scène entière que si c'est demandé.
-4. Choisir une recette, expliciter les hypothèses, puis créer les zones et les
-   composants avant les liaisons. Conserver les IDs renvoyés pour les retouches.
+4. Choisir une recette et expliciter les hypothèses. Dériver synthèse et vues réseau
+   de la même entrée versionnée ; recalculer les liaisons par vue, sans simple recadrage.
+   Créer zones et composants avant les liaisons. Conserver les IDs pour les retouches.
    Confier façades et câbles physiques au serveur ; ne recalculer ni ports ni routes.
 5. Contrôler les neuf règles et inspecter un export PNG à la taille de présentation.
    Corriger les défauts visibles avant de livrer le dessin et les exports demandés.
@@ -44,10 +48,21 @@ Ne pas inventer de topologie, de débit, de port, de dimension ou de capacité
 matérielle. Séparer les faits fournis des hypothèses. Une boîte logique peut
 représenter un équipement absent du catalogue ; elle n'a pas de ports physiques.
 
+Avant tout remplacement, toute restauration ou toute suppression en cascade par
+le MCP, laisser finir les sauvegardes et suspendre l'édition, puis **fermer ou recharger
+tous les onglets ExcaliDash ouverts sur ce dessin** (C35). Rouvrir depuis le serveur
+après l'opération ; le succès du MCP ne garantit pas l'absence de réintroduction.
+Voir [la procédure détaillée](references/recipes.md#onglets-ouverts-c35).
+
+Pour une animation, choisir explicitement **six étapes au plus** racontant le trajet,
+sur une copie de présentation. Le scénario implicite du cas étudié durerait environ
+33 s. L'animation reste **à venir** (#44) : livrer le scénario et un export fixe ;
+voir [le scénario en six temps](references/recipes.md#scénario-danimation-explicite-à-venir-44).
+
 ## Disponibilité des fonctions
 
 Les recettes distinguent les outils existants des fonctions **à venir** :
-`get_style_guide` et `check_style` (#41), `set_animation` et `export_animation`
+`check_style` (#41), `set_animation` et `export_animation`
 (#44), le slot `FACEPLATE_IMAGES_DIR` (#40, lot 1) et la CLI `import-vssx`
 (#40, lot 2). Ne pas les appeler tant qu'ils ne sont pas livrés et disponibles.
 Le long guide de style reste ici ; le serveur porte les valeurs du thème et le contrôle.
