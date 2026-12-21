@@ -22,12 +22,20 @@ de chaque réseau est celui fourni par l'utilisateur, pas une topologie présum�
 
 **Recette** :
 
-1. Paramétrer `S` spines, `L` leafs, `G` groupes GPU, `D` groupes de stockage,
-   largeur de boîte `w`, hauteur `h`, écart `g` et marge de zone `m`. Poser les
-   spines en rangée, les leafs dessous, puis GPU et stockage dans des zones
-   distinctes. Utiliser `x = x0 + i × (w + g)` et une même taille par catégorie.
+1. Paramétrer `S` spines, `L` leafs et les listes de groupes GPU et stockage.
+   Conserver pour chaque groupe son nom, sa quantité et son unité (serveurs GPU,
+   nœuds de stockage, baies…) quand elles sont fournies ; conserver aussi le
+   nombre de GPU par serveur s'il est connu. Définir largeur de boîte `w`,
+   hauteur `h`, écart `g` et marge de zone `m`. Poser les spines en rangée,
+   les leafs dessous, puis GPU et stockage dans des zones distinctes. Utiliser
+   `x = x0 + i × (w + g)` et une même taille par catégorie.
 2. Ajouter les zones et boîtes avec `patch_elements({drawingId, operations})`.
-   Nommer les groupes « GPU × G » ou « Stockage × D » si le détail est inutile.
+   Deux groupes de quatre serveurs donnent « Serveurs GPU × 8 » ou « 2 groupes
+   de 4 serveurs GPU ». Indiquer les GPU par serveur seulement si ce nombre
+   est fourni. Si seule la quantité de groupes est connue, écrire « Groupes de
+   serveurs GPU × 2 — taille non précisée ». Appliquer la même distinction au
+   stockage : « Nœuds de stockage × 6 » ou « 2 groupes de 3 nœuds de stockage »,
+   selon les entrées. Ne pas additionner des quantités d'unités différentes.
    Réserver des couloirs entre rangées, séparer gestion et trafic de données.
 3. Tracer seulement les relations de la matrice : flèches logiques par `add`
    avec `label.text` portant le réseau ; en physique, appeler
@@ -42,8 +50,10 @@ deux ou trois niveaux de lecture et des quantités agrégées ; les ports détai
 vivent dans des vues de câblage séparées.
 
 **Point de contrôle** : chaque relation fournie est représentée une fois dans la
-bonne vue ; aucun réseau omis ou implicitement fusionné ; pas de port occupé deux
-fois ; IDs et débits confirmés dans la vue physique ; export lisible en projection.
+bonne vue ; quantités, unités et totaux conformes à l'inventaire ; nombre de GPU
+par serveur indiqué uniquement s'il est connu ; aucun réseau omis ou implicitement
+fusionné ; pas de port occupé deux fois ; IDs et débits confirmés dans la vue
+physique ; export lisible en projection.
 
 **Suffisance** : recette suffisante pour cette représentation. Aucun outil serveur
 dédié nécessaire. Un équipement absent du catalogue reste une boîte logique ;
@@ -92,8 +102,9 @@ modèle facultatif du catalogue et emplacements libres à montrer.
 
 1. Vérifier `1 ≤ uBas`, `uBas + hauteurU - 1 ≤ H` et l'absence de recouvrement
    des intervalles. Définir une largeur commune 19 pouces **schématique** `W`
-   et une échelle verticale `p` unités de dessin par U. Le haut de l'espace U
-   est `y0`. Un équipement a `y = y0 + (H - uBas - hauteurU + 1) × p` et
+   et une échelle verticale `p` unités de dessin par U. Le bord gauche des
+   châssis est `x0`, le haut de l'espace U est `y0`. Un équipement a
+   `y = y0 + (H - uBas - hauteurU + 1) × p` et
    `height = hauteurU × p`. Exemple : H=42, uBas=1, hauteurU=2 → y=y0+40p.
 2. Avec `patch_elements`/`add`, créer le contour de baie, les repères U en texte
    libre, les blocs d'équipement et leurs labels. Ajouter une ligne horizontale
@@ -105,16 +116,29 @@ modèle facultatif du catalogue et emplacements libres à montrer.
    Vérifier `rackUnits` et `face` ; ne pas prétendre montrer la face opposée.
    Ne pas redimensionner séparément châssis, ancres et câbles. Un modèle absent
    reste un bloc nommé à la bonne hauteur U, sans ports fictifs.
+   Réserver une colonne de noms à droite, distincte des repères U et des câbles :
+   [compile.ts sur main](https://github.com/FlorianCasse/MCPExcaliDash/blob/bd7142dbc7db6e4ed397d11f0dd3f29050d70d25/src/faceplates/compile.ts#L85-L86)
+   crée toujours le texte `fp:<instance>#label` à `y - 24`, même sans `label`.
+   Après la pose, lire `get_drawing({drawingId, mode:"full"})` pour vérifier ces
+   IDs et leurs dimensions, puis déplacer **seulement ces textes** avec
+   `patch_elements`/`patch` : `properties:{x:x0 + W + 40, y:y + (hauteurU × p - hauteurTexte) / 2}`.
+   Dimensionner la colonne selon la largeur des textes ; conserver châssis,
+   ports et échelle U à leur place, et inclure les noms dans les exports partiels.
 4. Exporter une baie entière comme référence et un détail par plage U pour la
    projection. Sélectionner les IDs d'équipements **et** leurs repères via
-   `elementIds` si un export partiel est demandé.
+   `elementIds` si un export partiel est demandé. Vérifier notamment deux U
+   contigus : pour deux S5232F-ON en U2 et U1 d'une baie 2U, `x0=y0=0`,
+   les châssis restent à `y=0` et `y=60` ; leurs noms de hauteur 20 passent
+   dans la colonne `x=680`, à `y=20` et `y=80`, au lieu de `-24` et `36`.
+   Contrôler au PNG que les noms ne recouvrent ni les ports ni les U voisins.
 
 **Vue projetable** : occupation par blocs et plages U sur une diapositive ;
 façades détaillées en vues supplémentaires. Une baie 42U complète n'est pas une
 vue de lecture port par port.
 
 **Point de contrôle** : inventaire complet, U libres explicites, pas de débordement
-ni chevauchement, numérotation et face correctes, largeur et échelle communes.
+ni chevauchement, numérotation et face correctes, largeur et échelle communes,
+colonne de noms lisible sans empiètement sur les équipements ou les repères U.
 Ne pas certifier puissance, refroidissement, charge ou profondeur à partir du dessin.
 
 **Suffisance** : recette suffisante pour l'occupation en U ; aucun outil serveur
