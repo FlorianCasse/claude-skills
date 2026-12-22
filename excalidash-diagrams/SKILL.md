@@ -42,6 +42,8 @@ des façades, le routage, le rendu et PowerPoint.
    de la même entrée versionnée ; recalculer les liaisons par vue, sans simple recadrage.
    Créer zones et composants avant les liaisons. Conserver les IDs pour les retouches.
    Confier façades et câbles physiques au serveur ; ne recalculer ni ports ni routes.
+   For equipment name spacing, routing diagnostics and existing labels, see
+   [Equipment names and spacing](references/recipes.md#equipment-names-and-spacing).
 5. Appeler `check_style` après les écritures : disponible dans les trois profils,
    il lit le dessin et renvoie des avertissements, sans le corriger. Exiger
    `checked: true` ; sinon, signaler `reason` et l'état inconnu, jamais « conforme ».

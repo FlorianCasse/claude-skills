@@ -258,6 +258,45 @@ Avant un remplacement, appliquer [la procédure des onglets ouverts](#onglets-ou
 4. Au plus 60 opérations et 2 000 éléments créés par appel. Les poses précèdent
    les connexions qui les visent dans la liste atomique.
 
+### Equipment names and spacing
+
+`place` uses `labelPosition:"auto"` by default: names go left when space and
+routing allow. With tight spacing they stay above the chassis, where cables
+can cross them; automatic placement does not guarantee zero overlaps.
+
+Leave generous horizontal spacing within each row. For 640 px wide faceplates,
+start around **966 px between equipment x positions**, then adjust for name
+width and cable space. Follow the gap in `warnings`, for example:
+
+> Automatic equipment names moved above the chassis to preserve routing. Leave at least 326 px between switch-a and server-1 for the name.
+
+The reported minimum is the **gap between chassis**, not the step between their
+x positions; its value and equipment names vary. If this warning appears, widen
+the row and regenerate the layout, then check the result before accepting it.
+
+Read the `edit_faceplates` output and inspect the export:
+
+- `warnings`: spacing and routing guidance; the field can be absent.
+- `routing.textCollisions`: `[]` means no detected cable crossings through names
+  or other text among the inspected orthogonal cables. Entries identify
+  `cableId` and `textId`; `null` means diagnostics are incomplete.
+- `routing.unrouted`: existing cables that kept their old path because rerouting
+  failed, with `id` and `reason`. Resolve these before approving the layout.
+
+Missing routing diagnostics leave the check unknown.
+
+For an existing drawing whose names are above the chassis, read `get_drawing`,
+ensure there is room on the left, then use the root option `relocateLabels`:
+
+```js
+edit_faceplates({drawingId:"drawing-example", operations:[], relocateLabels:"left"})
+```
+
+`labels.moved` counts names moved; `labels.kept` lists instances preserved because
+their names were manually offset or too tall for the chassis. Names already on
+the left and skipped cases are omitted from `kept`. Relocation also reroutes
+existing orthogonal cables: check the same diagnostics and export afterward.
+
 ## Câbles et routage
 
 1. Préparer une matrice explicite `{instance, port} → {instance, port}` avec le
