@@ -1,22 +1,23 @@
 # Lisibilité et thème itq
 
 Appliquer ces pratiques à la vue choisie, puis vérifier son rendu à la taille où
-elle sera projetée. Le guide appartient au skill ; le serveur garde les valeurs
-du thème et, à terme, le contrôle automatique.
+elle sera projetée. Le guide appartient au skill ; le serveur fournit les valeurs
+du thème via `get_theme` et le contrôle en lecture seule via `check_style`.
 
 ## Charte
 
-| Usage | Valeur |
+Les valeurs effectives viennent de `get_theme({})` ; ne pas les recopier dans
+chaque création quand le serveur les applique. Avec `itq`, choisir les rôles
+selon leur sens :
+
+| Usage | Choix de composition |
 | --- | --- |
-| Composants, contours et texte sombre | Navy `#04055A` |
-| Accent unique : élément ou chemin mis en avant | Corail `#FF4F41` |
-| Zone secondaire claire | Bleu clair `#CDE3F7` |
-| Fond de zone principale | `#EEF5FC` |
-| Liaisons neutres | Navy ou gris `#535353` |
-| Texte sur fond sombre | Blanc `#FFFFFF` |
-| Traits et remplissage | 1 px, `roughness: 0`, `fillStyle: "solid"` |
-| Rectangles | Arrondi de 8 px au plus : `roundness: {"type":3,"value":8}` |
-| Police | Titillium Web, sans empattement |
+| Composant sombre | `role: "component"` |
+| Zone claire et titre au-dessus du cadre | `role: "container"` |
+| Liaison physique ou logique | `role: "physical"` ou `role: "logical"` |
+| Élément ou chemin mis en avant | `accent: true`, réservé à un seul sens |
+| Zone secondaire | Une teinte claire du thème |
+| Police | Sans empattement ; Titillium Web si fournie par l'exploitant |
 
 Le corail est réservé à l'accent ; le rouge n'est pas une couleur de réseau
 ordinaire. Ne pas faire concurrence à l'accent avec plusieurs rouges ou couleurs
@@ -30,10 +31,14 @@ pas la police. Titillium Web exige une police fournie par l'exploitant dans le
 slot prévu, puis la famille 9 pour les nouveaux textes : voir
 [les réglages de police](recipes.md#police-et-thème).
 
-Sur `main`, le thème ne porte pas encore les défauts de style de #41. Passer les
-propriétés explicites aux squelettes `add`, puis retoucher les textes liés si
-nécessaire. Les façades ont leur propre gabarit : ne pas arrondir leurs ports ni
-redimensionner séparément leurs ancres pour imiter une boîte logique.
+Avec le bloc `style` d'`itq`, les créations Mermaid et les squelettes `add`
+reçoivent un trait net, des contours et liaisons à 1 px et des rectangles arrondis
+à 8 px au plus. Les valeurs explicites restent prioritaires. Les rôles et l'accent
+sont utilisables seulement si le thème actif contient `style` ; avec `neutral`,
+sans ce bloc, garder [le style explicite](recipes.md#créer-un-dessin).
+Le serveur ne restyle pas les éléments existants, les scènes fournies ou restaurées,
+ni les opérations `patch`. Les façades gardent leur gabarit : ne pas arrondir leurs
+ports ni redimensionner séparément leurs ancres pour imiter une boîte logique.
 
 ## Les neuf règles
 
@@ -56,34 +61,41 @@ Commencer par la vue de décision, puis produire les vues par réseau de
 
 ## Appliquer avec les outils actuels
 
-1. Créer d'abord les rectangles de zone, puis les composants avec `patch_elements`.
-   Dessiner le titre de zone comme texte libre au-dessus du cadre ; un groupe
-   Excalidraw n'est pas un cadre d'export et ne crée pas un titre automatiquement.
-2. Fournir `roughness`, `strokeWidth`, `fillStyle`, `roundness` et les couleurs.
-   Pour le texte d'une boîte navy, récupérer son `labelId` et passer
-   `properties: {"strokeColor":"#FFFFFF"}` dans une opération `patch`.
-   Voir [l'exemple de création](recipes.md#créer-un-dessin).
+1. Créer d'abord les zones, puis les composants avec `patch_elements`.
+   Avec `style`, un `label` de `role: "container"` devient un titre au-dessus
+   du cadre ; le serveur choisit aussi le contraste des labels de composants.
+   Sans ce bloc, créer le titre libre et régler explicitement le style.
+   Un groupe Excalidraw n'est pas un cadre d'export.
+2. Choisir les rôles et l'accent plutôt que répéter les défauts du thème.
+   Garder les valeurs explicites pour les choix particuliers ou `neutral`.
+   Voir [les deux modes de création](recipes.md#créer-un-dessin).
 3. Les flèches automatiques des squelettes sont directes. Pour un flux logique
    à coudes, utiliser des `points` explicites et contrôler le rendu. Pour les
    câbles entre ports de façades, utiliser le routeur `edit_faceplates`.
-4. Sur `main`, les réseaux de façades sans couleur peuvent prendre le corail et
-   des styles pointillés par rotation de palette. Fournir une `color` sobre à
-   chaque **nouveau** réseau ; un réseau existant conserve sa couleur et son trait.
-   Relever les écarts d'un dessin ancien avant toute recoloration demandée.
+4. Avec `itq`, les nouveaux réseaux de façades sans couleur prennent un trait
+   plein et évitent l'accent. Cinq couleurs automatiques sont disponibles ; le
+   sixième réseau sans couleur est refusé. Fournir une couleur explicite si
+   nécessaire ou pour stabiliser le sens des couleurs entre vues. Sous `neutral`,
+   la rotation couleur/trait reste active. Un réseau existant garde son style.
 5. Exporter en PNG et vérifier texte, hiérarchie, marges, câbles et légende.
    La grille ou un contrôle de style ne garantissent pas la lisibilité projetée.
 
-## Contrôles à venir (#41)
+## Contrôle de style
 
-`check_style` est **à venir**, absent de `main` à la vérification.
-Ne pas exécuter ses exemples de spec comme ceux d'un outil disponible.
-Le long guide et ses exemples restent dans ce skill ; ne pas réintroduire sa
-duplication dans le serveur. Après livraison, découvrir le schéma effectif.
-`check_style` est prévu en lecture seule, avec des avertissements, sans correction
-automatique. Continuer la relecture visuelle même si aucun avertissement ne remonte.
+`check_style` est disponible dans les trois profils, en lecture seule. Il renvoie
+des avertissements, sans correction automatique. Suivre [la recette de contrôle](recipes.md#contrôler-le-style) :
+exiger `checked: true`, lire la version, la couverture et les consignes renvoyées.
+Une lecture en échec laisse le style inconnu, même avec `warnings: []` ; signaler
+`reason`, sans annoncer « conforme ». Un écart attendu dans `expectedWarnings`
+doit être expliqué selon le contexte, sans réécriture en boucle.
+
+S1 à S5 excluent notamment les façades ; S6 peut examiner leurs légendes. Le
+contrôle ne garantit ni la lisibilité ni l'absence de chevauchement : la relecture
+visuelle du PNG reste obligatoire, même sans avertissement. Les neuf règles,
+les exemples et les modèles restent dans le skill.
 
 ## Sources
 
 - [Issue #41 : les neuf règles](https://github.com/FlorianCasse/MCPExcaliDash/issues/41).
-- [Spec de style, branche de travail](https://github.com/FlorianCasse/MCPExcaliDash/blob/florian/excalidash-style/docs/specs/excalidash-style.md) : valeurs de thème et contrôle prévus ; le partage skill/serveur suit la décision de l'[issue #1](https://github.com/FlorianCasse/claude-skills/issues/1).
+- [Spec de style sur main](https://github.com/FlorianCasse/MCPExcaliDash/blob/main/docs/specs/excalidash-style.md) : partage entre valeurs et contrôle côté serveur, composition côté skill ; voir aussi l'[issue #1](https://github.com/FlorianCasse/claude-skills/issues/1). Ce dépôt serveur est privé ; ces liens exigent un accès autorisé.
 - [README du serveur sur main](https://github.com/FlorianCasse/MCPExcaliDash/blob/main/README.md) : comportement livré des thèmes, polices et façades.

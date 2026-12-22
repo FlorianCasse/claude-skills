@@ -11,7 +11,8 @@ description: >
 # Schémas ExcaliDash
 
 Le skill porte le savoir de composition et de lisibilité. Le serveur MCP garde
-l'accès aux dessins, la géométrie des façades, le routage, le rendu et PowerPoint.
+les valeurs du thème, le contrôle de style, l'accès aux dessins, la géométrie
+des façades, le routage, le rendu et PowerPoint.
 
 ## Choisir les références
 
@@ -31,7 +32,8 @@ l'accès aux dessins, la géométrie des façades, le routage, le rendu et Power
    Demander seulement les informations manquantes qui changent le résultat.
 2. Découvrir d'abord les outils **et leurs schémas** exposés par le profil courant,
    puis appeler `get_theme` s'il est disponible. Ne fournir que les champs proposés :
-   un ancien serveur peut ignorer des options inconnues et écrire quand même (C34).
+   le serveur actuel refuse toute option inconnue avant écriture (C34), mais un
+   ancien serveur peut l'ignorer et écrire quand même.
    Sur un serveur ancien ou de contrat incertain, **s'en tenir à la lecture** ;
    voir [la découverte des capacités](references/recipes.md#découvrir-les-capacités-c34).
 3. Pour un dessin existant, lire `get_drawing` avant de modifier. Préserver les
@@ -40,9 +42,17 @@ l'accès aux dessins, la géométrie des façades, le routage, le rendu et Power
    de la même entrée versionnée ; recalculer les liaisons par vue, sans simple recadrage.
    Créer zones et composants avant les liaisons. Conserver les IDs pour les retouches.
    Confier façades et câbles physiques au serveur ; ne recalculer ni ports ni routes.
-5. Contrôler les neuf règles et inspecter un export PNG à la taille de présentation.
-   Corriger les défauts visibles avant de livrer le dessin et les exports demandés.
-   `check_style` est **à venir** : ne pas annoncer un contrôle automatique exécuté.
+5. Appeler `check_style` après les écritures : disponible dans les trois profils,
+   il lit le dessin et renvoie des avertissements, sans le corriger. Exiger
+   `checked: true` ; sinon, signaler `reason` et l'état inconnu, jamais « conforme ».
+   Si `checked: true`, lire `coverage`, `expectedWarnings` et `guidance`, sans
+   réécrire en boucle pour un écart attendu. Comparer alors la `version` contrôlée
+   à celle de `get_drawing` et l'utiliser comme `expectedVersion` du PNG.
+   En cas d'échec, `version` et `coverage` valent `null` : si `get_drawing` réussit,
+   utiliser sa version pour le PNG, en gardant le contrôle automatique « inconnu ».
+   Ne jamais passer `expectedVersion: null`. Contrôler les neuf règles et inspecter
+   ce PNG à la taille de présentation avant de livrer : le contrôle
+   ne valide ni le style des façades ni la lisibilité ; voir [sa portée](references/recipes.md#contrôler-le-style).
 
 Ne pas inventer de topologie, de débit, de port, de dimension ou de capacité
 matérielle. Séparer les faits fournis des hypothèses. Une boîte logique peut
@@ -56,15 +66,17 @@ Voir [la procédure détaillée](references/recipes.md#onglets-ouverts-c35).
 
 Pour une animation, choisir explicitement **six étapes au plus** racontant le trajet,
 sur une copie de présentation. Le scénario implicite du cas étudié durerait environ
-33 s. L'animation reste **à venir** (#44) : livrer le scénario et un export fixe ;
-voir [le scénario en six temps](references/recipes.md#scénario-danimation-explicite-à-venir-44).
+33 s. Le lot 1 d'animation (#44) est livré : `set_animation` et `export_animation`
+permettent les étapes en images et la page HTML. Découvrir les schémas avant usage ;
+voir [le scénario en six temps](references/recipes.md#scénario-danimation-explicite-44-lot-1-livré).
 
 ## Disponibilité des fonctions
 
-Les recettes distinguent les outils existants des fonctions **à venir** :
-`check_style` (#41), `set_animation` et `export_animation`
-(#44), le slot `FACEPLATE_IMAGES_DIR` (#40, lot 1) et la CLI `import-vssx`
-(#40, lot 2). Ne pas les appeler tant qu'ils ne sont pas livrés et disponibles.
+`check_style` est disponible en lecture seule dans les trois profils.
+Le lot 1 de #44 (étapes en images et HTML), les images de façades via le slot
+`FACEPLATE_IMAGES_DIR` et la CLI `import-vssx` (#40) sont livrés. La CLI n'est pas
+un outil MCP ; découvrir les schémas et lire l'aide avant usage. La vidéo MP4/GIF,
+le SVG animé et les étapes PowerPoint restent **à venir** ; ne pas les promettre.
 Le long guide de style reste ici ; le serveur porte les valeurs du thème et le contrôle.
 
 ## Si le serveur n'est pas joignable
