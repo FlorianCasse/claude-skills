@@ -58,10 +58,14 @@ Ne pas inventer de topologie, de débit, de port, de dimension ou de capacité
 matérielle. Séparer les faits fournis des hypothèses. Une boîte logique peut
 représenter un équipement absent du catalogue ; elle n'a pas de ports physiques.
 
-Avant tout remplacement, toute restauration ou toute suppression en cascade par
-le MCP, laisser finir les sauvegardes et suspendre l'édition, puis **fermer ou recharger
-tous les onglets ExcaliDash ouverts sur ce dessin** (C35). Rouvrir depuis le serveur
-après l'opération ; le succès du MCP ne garantit pas l'absence de réintroduction.
+Avant `replace_scene`, `write_mermaid` en `mode:"replace"`, `restore_snapshot`
+ou toute suppression en cascade, demander à l'utilisateur de laisser finir les
+sauvegardes, suspendre l'édition et **fermer ou recharger tous les onglets ouverts
+sur ce dessin** (C35). Appeler `preview_changes`, obtenir l'accord, puis écrire avec
+les mêmes arguments et les `previewId` et `baseVersion` renvoyés. Après l'écriture,
+faire rouvrir depuis le serveur ou recharger avant toute reprise d'édition, puis
+vérifier avec `get_drawing` en `mode:"full"`. Un élément retiré qui revient sans
+erreur 409 peut signaler ce défaut ; le succès du MCP ne garantit pas la synchronisation.
 Voir [la procédure détaillée](references/recipes.md#onglets-ouverts-c35).
 
 Pour une animation, choisir explicitement **six étapes au plus** racontant le trajet,

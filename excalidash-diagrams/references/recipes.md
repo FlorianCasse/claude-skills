@@ -111,26 +111,33 @@ Pour une restauration backend effectuée dans l'éditeur, garder la même préca
    copie de travail pour une présentation ; sur place, conserver une référence
    antérieure et faire valider les pertes. Les repères locaux sont éphémères,
    pas une sauvegarde durable.
-2. Laisser finir les sauvegardes locales et suspendre l'édition. Fermer les
-   onglets concernés ; si l'utilisateur choisit le rechargement, les recharger
-   avant l'appel et ne plus y éditer jusqu'à la réouverture finale. Demander aux
-   autres éditeurs concernés de faire de même. Si l'isolement ne peut pas être
-   confirmé, différer l'opération destructive et préparer le delta hors serveur.
-3. Effectuer uniquement l'opération convenue selon [C01](#aperçu-et-version-approuvée-c01).
+2. Demander à l'utilisateur de laisser finir les sauvegardes locales, suspendre
+   l'édition et fermer tous les onglets concernés ; s'il choisit le rechargement,
+   les recharger avant l'appel et ne plus y éditer jusqu'à la réouverture finale.
+   Demander aux autres éditeurs concernés de faire de même. Si l'isolement ne peut
+   pas être confirmé, différer l'opération destructive et préparer le delta hors serveur.
+3. Appeler `preview_changes`, faire approuver les pertes, puis écrire avec
+   **les mêmes arguments** et les `previewId` et `baseVersion` renvoyés,
+   selon [C01](#aperçu-et-version-approuvée-c01).
    Sur conflit, demander un nouvel aperçu et un nouvel accord ; le remplacement
    approuvé n'est pas rejoué sur une version plus récente. Sur réponse incertaine,
    relire avant de réessayer.
-4. Relire la scène persistée avec `get_drawing`, vérifier retraits, ordre et valeurs,
-   puis rouvrir le dessin **depuis le serveur** (ou recharger de nouveau les onglets
-   conservés) avant de reprendre l'édition. Inspecter le PNG de la scène finale.
+4. Après l'écriture et **avant toute reprise de l'édition**, faire rouvrir le dessin
+   **depuis le serveur** ou recharger tous les onglets conservés. Vérifier retraits,
+   ordre et valeurs avec `get_drawing` en `mode:"full"` et dans l'éditeur rechargé.
+   Inspecter le PNG de la scène finale.
 
-[C35 / #57](https://github.com/FlorianCasse/MCPExcaliDash/issues/57) concerne
-l'éditeur web ExcaliDash 0.7.0 : après un PUT accepté, un onglet peut conserver un
+[Défaut amont #378](https://github.com/ZimengXiong/ExcaliDash/issues/378), reproduit
+sur ExcaliDash 0.7.0 et 0.7.1 : après un PUT accepté, un onglet peut conserver un
 élément absent de la scène persistée et le réintroduire lors de sa sauvegarde,
-sans conflit 409. Une restauration peut aussi perdre face à des révisions locales
+**sans erreur 409**. Un élément retiré qui revient, ou un état restauré qui ne
+s'applique pas dans un ancien onglet, peut signaler ce défaut : suspendre l'édition,
+fermer ou recharger les onglets et relire avant une nouvelle correction approuvée.
+Une restauration peut aussi perdre face à des révisions locales
 plus récentes. La chaîne démontrée concerne le PUT ; la restauration backend par
 POST doit être testée séparément. Le contournement couvre les deux par précaution,
 sans promettre de résoudre les éditeurs concurrents inconnus ni le défaut amont.
+Voir le [README du serveur, « Onglets ouverts : risque de réapparition après une écriture »](https://github.com/FlorianCasse/MCPExcaliDash/blob/ddfbb66eed04d26d2a25a7f092f23896929558fe/README.md#onglets-ouverts--risque-de-réapparition-après-une-écriture).
 
 ## Police et thème
 
