@@ -336,20 +336,26 @@ bougent, son tracé doit être revu. Le routeur de façades ne route pas ces flu
 2. Exiger **`checked: true`** avant d'interpréter `warnings`. Sans cette valeur,
    le contrôle n'est pas validé : une lecture ou une validation en échec laisse
    l'état inconnu, même sans erreur MCP et avec `warnings: []`. Signaler `reason`,
-   puis relire le dessin si possible, sans annoncer « conforme ».
-3. Lire la `version` contrôlée, `coverage` et `guidance`. Les règles S1/S2 portent
-   sur grille/tailles, S3 à S5 sur couleurs/accents/trait ; elles excluent les
+   sans annoncer « conforme ». En cas d'échec, `version` et `coverage` valent
+   `null` : si `get_drawing` réussit, utiliser la version de cette lecture comme
+   `expectedVersion` de `export_png`, en gardant le statut automatique « inconnu ».
+   Ne jamais transmettre `expectedVersion: null` : l'export attend un entier.
+3. Si **`checked: true`**, lire la `version` contrôlée, `coverage` et `guidance`.
+   Les règles S1/S2 portent sur grille/tailles, S3 à S5 sur couleurs/accents/trait ;
+   elles excluent les
    éléments supprimés, façades, images et cadres. S6 peut examiner les légendes
    de façades, sans valider leur gabarit. Ne pas étendre cette couverture à la
    lisibilité ou à l'absence de chevauchement.
-4. Lire `expectedWarnings` et expliquer les écarts attendus sans réécrire en boucle.
+4. Si **`checked: true`**, lire `expectedWarnings` et expliquer les écarts attendus
+   sans réécrire en boucle.
    `off-grid` peut être attendu pour un placement Mermaid **si sa provenance est
    connue** ; `rough` est attendu pour les défauts de création de `neutral`.
    Ne pas déduire la provenance Mermaid de la seule géométrie.
-5. Comparer la version contrôlée à celle de `get_drawing` et utiliser cette même
-   valeur comme `expectedVersion` de `export_png`. Si elles diffèrent, refaire
-   le contrôle sur la version courante. Inspecter obligatoirement le PNG à la
-   taille de présentation : texte, hiérarchie, contraste, croisements et légende.
+5. Si **`checked: true`**, comparer la version contrôlée à celle de `get_drawing`
+   et utiliser la version contrôlée comme `expectedVersion` de `export_png`.
+   Si elles diffèrent, refaire le contrôle sur la version courante.
+6. Après un contrôle réussi comme après un échec, inspecter obligatoirement le PNG
+   à la taille de présentation : texte, hiérarchie, contraste, croisements et légende.
    Même `checked: true` avec zéro avertissement n'est pas une validation visuelle.
 
 Une correction décidée avec l'auteur reste une écriture ordinaire, soumise aux

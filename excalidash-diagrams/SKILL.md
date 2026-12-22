@@ -45,10 +45,13 @@ des façades, le routage, le rendu et PowerPoint.
 5. Appeler `check_style` après les écritures : disponible dans les trois profils,
    il lit le dessin et renvoie des avertissements, sans le corriger. Exiger
    `checked: true` ; sinon, signaler `reason` et l'état inconnu, jamais « conforme ».
-   Lire `coverage`, `expectedWarnings` et `guidance` ; ne pas réécrire en boucle
-   pour un écart attendu. Comparer la `version` contrôlée à celle du dessin et
-   l'utiliser comme `expectedVersion` de l'export PNG. Contrôler les neuf règles
-   et inspecter ce PNG à la taille de présentation avant de livrer : le contrôle
+   Si `checked: true`, lire `coverage`, `expectedWarnings` et `guidance`, sans
+   réécrire en boucle pour un écart attendu. Comparer alors la `version` contrôlée
+   à celle de `get_drawing` et l'utiliser comme `expectedVersion` du PNG.
+   En cas d'échec, `version` et `coverage` valent `null` : si `get_drawing` réussit,
+   utiliser sa version pour le PNG, en gardant le contrôle automatique « inconnu ».
+   Ne jamais passer `expectedVersion: null`. Contrôler les neuf règles et inspecter
+   ce PNG à la taille de présentation avant de livrer : le contrôle
    ne valide ni le style des façades ni la lisibilité ; voir [sa portée](references/recipes.md#contrôler-le-style).
 
 Ne pas inventer de topologie, de débit, de port, de dimension ou de capacité
