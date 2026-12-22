@@ -11,7 +11,8 @@ description: >
 # Schémas ExcaliDash
 
 Le skill porte le savoir de composition et de lisibilité. Le serveur MCP garde
-l'accès aux dessins, la géométrie des façades, le routage, le rendu et PowerPoint.
+les valeurs du thème, le contrôle de style, l'accès aux dessins, la géométrie
+des façades, le routage, le rendu et PowerPoint.
 
 ## Choisir les références
 
@@ -40,9 +41,14 @@ l'accès aux dessins, la géométrie des façades, le routage, le rendu et Power
    de la même entrée versionnée ; recalculer les liaisons par vue, sans simple recadrage.
    Créer zones et composants avant les liaisons. Conserver les IDs pour les retouches.
    Confier façades et câbles physiques au serveur ; ne recalculer ni ports ni routes.
-5. Contrôler les neuf règles et inspecter un export PNG à la taille de présentation.
-   Corriger les défauts visibles avant de livrer le dessin et les exports demandés.
-   `check_style` est **à venir** : ne pas annoncer un contrôle automatique exécuté.
+5. Appeler `check_style` après les écritures : disponible dans les trois profils,
+   il lit le dessin et renvoie des avertissements, sans le corriger. Exiger
+   `checked: true` ; sinon, signaler `reason` et l'état inconnu, jamais « conforme ».
+   Lire `coverage`, `expectedWarnings` et `guidance` ; ne pas réécrire en boucle
+   pour un écart attendu. Comparer la `version` contrôlée à celle du dessin et
+   l'utiliser comme `expectedVersion` de l'export PNG. Contrôler les neuf règles
+   et inspecter ce PNG à la taille de présentation avant de livrer : le contrôle
+   ne valide ni le style des façades ni la lisibilité ; voir [sa portée](references/recipes.md#contrôler-le-style).
 
 Ne pas inventer de topologie, de débit, de port, de dimension ou de capacité
 matérielle. Séparer les faits fournis des hypothèses. Une boîte logique peut
@@ -61,8 +67,9 @@ voir [le scénario en six temps](references/recipes.md#scénario-danimation-expl
 
 ## Disponibilité des fonctions
 
+`check_style` est disponible en lecture seule dans les trois profils.
 Les recettes distinguent les outils existants des fonctions **à venir** :
-`check_style` (#41), `set_animation` et `export_animation`
+`set_animation` et `export_animation`
 (#44), le slot `FACEPLATE_IMAGES_DIR` (#40, lot 1) et la CLI `import-vssx`
 (#40, lot 2). Ne pas les appeler tant qu'ils ne sont pas livrés et disponibles.
 Le long guide de style reste ici ; le serveur porte les valeurs du thème et le contrôle.

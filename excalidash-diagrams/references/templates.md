@@ -10,7 +10,7 @@ Socle commun : découvrir les outils, `get_theme({})`, puis `create_drawing`
 ou `get_drawing({drawingId, mode:"full"})`. Construire par `patch_elements`
 (`add`, `align`, `group`, puis `patch`), conserver les IDs retournés et exporter
 avec `export_png({drawingId, scale:2})`. Les formes exactes des opérations et le
-style explicite sont dans [recipes.md](recipes.md), les neuf règles dans
+style selon le thème actif sont dans [recipes.md](recipes.md), les neuf règles dans
 [style.md](style.md). Pour les façades : catalogue, pose, puis connexion de ports.
 Sur un serveur ancien, rester en lecture selon [C34](recipes.md#découvrir-les-capacités-c34).
 
@@ -75,8 +75,8 @@ de chaque réseau est celui fourni par l'utilisateur, pas une topologie présum�
    `list_faceplate_models`, puis `edit_faceplates` avec `place` et `connect`.
    Ne pas déduire un maillage complet, une redondance ou un débit du seul nom spine/leaf.
 4. Garder le chemin étudié en corail ; les autres restent navy/gris et sont nommés.
-   Pour une vue câblage, fournir une couleur sobre explicite par réseau et demander
-   la légende dérivée dans les vues fabric/frontend/backend/gestion prévues.
+   Pour une vue câblage, garder un sens de couleur stable entre vues, avec une
+   couleur explicite si nécessaire, et demander la légende dérivée.
 
 **Vue projetable** : décision en synthèse, deux ou trois niveaux de lecture et
 quantités agrégées, puis les vues réseau ; les ports détaillés restent en annexe.

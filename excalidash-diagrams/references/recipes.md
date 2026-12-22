@@ -1,10 +1,11 @@
 # Recettes MCP
 
-Contrat vérifié le 21 décembre 2026 dans le [README](https://github.com/FlorianCasse/MCPExcaliDash/blob/bd7142dbc7db6e4ed397d11f0dd3f29050d70d25/README.md)
-et [src/tools.ts de main](https://github.com/FlorianCasse/MCPExcaliDash/blob/bd7142dbc7db6e4ed397d11f0dd3f29050d70d25/src/tools.ts),
-avec les schémas importés (`creation.ts`, `skeletons.ts`, `mutations.ts`,
-`faceplates/operations.ts`, `pptx/index.ts`). Les outils exposés par la connexion
-et leurs schémas priment si le serveur évolue. Les exemples sont des arguments
+Mise à jour du style vérifiée le 22 décembre 2026 dans le [README de main](https://github.com/FlorianCasse/MCPExcaliDash/blob/70c4fae6c376bba7f59dace785b1c28edb96db25/README.md),
+la [spec de style, §8](https://github.com/FlorianCasse/MCPExcaliDash/blob/main/docs/specs/excalidash-style.md#8-prompts-et-cohérence-avec-le-skill),
+la clôture de #41 et la PR #91. Le dépôt serveur est privé ; les liens nécessitent
+un accès autorisé. Les autres recettes conservent leur vérification du 21 décembre
+sur `bd7142d` ; les outils exposés par la connexion et leurs schémas priment.
+Les exemples sont des arguments
 d'outils, pas des commandes shell. Remplacer les identifiants synthétiques par
 ceux réellement renvoyés ; ne pas rejouer les créations à l'aveugle.
 
@@ -12,6 +13,7 @@ Accès direct : [capacités](#découvrir-les-capacités-c34), [profils](#profils
 [onglets ouverts](#onglets-ouverts-c35), [police et thème](#police-et-thème),
 [création](#créer-un-dessin), [façades](#façades), [câbles](#câbles-et-routage),
 [flux logiques](#flux-logiques), [exports](#export-pngsvg),
+[contrôle de style](#contrôler-le-style),
 [téléchargement](#lien-de-téléchargement), [PowerPoint](#refresh_pptx),
 [fonctions à venir](#fonctions-à-venir--ne-pas-exécuter).
 
@@ -46,9 +48,9 @@ d'outil. Le profil n'est pas modifiable par un appel MCP.
 
 | Profil | Outils exposés sur main | Usage |
 | --- | --- | --- |
-| `read-only` | 10 : `get_theme`, `list_faceplate_models`, `list_collections`, `list_drawings`, `get_drawing`, `mermaid_to_excalidraw`, `list_history`, `export_png`, `export_svg`, `refresh_pptx` | Consultation, conversion sans sauvegarde et exports directs |
-| `edit` (défaut) | 21, dont `create_drawing`, `write_mermaid`, `patch_elements`, `edit_faceplates`, `create_export_link` | Création et édition usuelles |
-| `full` | 22, ajoute `delete_drawing` | Suppression définitive ; inutile pour ces recettes |
+| `read-only` | 11 : `get_theme`, `check_style`, `list_faceplate_models`, `list_collections`, `list_drawings`, `get_drawing`, `mermaid_to_excalidraw`, `list_history`, `export_png`, `export_svg`, `refresh_pptx` | Consultation, contrôle, conversion sans sauvegarde et exports directs |
+| `edit` (défaut) | 25, dont `create_drawing`, `write_mermaid`, `patch_elements`, `edit_faceplates`, `create_export_link` | Création et édition usuelles |
+| `full` | 26, ajoute `delete_drawing` | Suppression définitive ; inutile pour ces recettes |
 
 Un outil absent peut être exclu par le profil. Ne pas essayer de contourner
 celui-ci ; proposer les opérations disponibles ou demander une connexion adaptée.
@@ -90,7 +92,10 @@ sans promettre de résoudre les éditeurs concurrents inconnus ni le défaut amo
 
 ## Police et thème
 
-1. Appeler `get_theme({})` et lire les rôles actifs. Le thème se choisit côté
+1. Appeler `get_theme({})` et lire les rôles actifs ainsi que le bloc `style`,
+   s'il est présent. Avec `itq` v2, le serveur applique ses défauts aux créations
+   Mermaid et aux squelettes `add` ; une valeur explicite garde la priorité.
+   `neutral` reste le défaut, en v1 sans `style`. Le thème se choisit côté
    serveur avec `DEFAULT_THEME=itq`, pas avec `theme:"itq"` dans un export :
    l'argument `theme` des exports vaut seulement `light` ou `dark`.
 2. Pour Titillium Web, l'exploitant fournit un WOFF2 autorisé dans le slot
@@ -119,29 +124,50 @@ sans promettre de résoudre les éditeurs concurrents inconnus ni le défaut amo
    `collectionId` est facultatif ; utiliser un ID connu de `list_collections({})`
    si un classement est demandé. Conserver l'ID retourné. `elements` et
    `appState` omis deviennent `[]` et `{}` ; aucun argument `scene` ici.
-3. Appeler `patch_elements` avec le style explicite de la charte :
+3. Si `get_theme` contient `style` et que les schémas exposent ces champs,
+   appeler `patch_elements` avec les rôles de composition :
 
    ```json
    {
      "drawingId":"dessin-exemple",
      "operations":[{"action":"add","elements":[
-       {"id":"zone-a","type":"rectangle","x":0,"y":40,"width":480,"height":240,"strokeColor":"#04055A","backgroundColor":"#EEF5FC","fillStyle":"solid","strokeStyle":"dashed","strokeWidth":1,"roughness":0,"roundness":{"type":3,"value":8}},
-       {"type":"text","x":0,"y":0,"text":"Zone A","fontSize":24,"fontFamily":9,"strokeColor":"#04055A","roughness":0},
-       {"id":"gpu-a","type":"rectangle","x":40,"y":100,"width":160,"height":80,"strokeColor":"#04055A","backgroundColor":"#04055A","fillStyle":"solid","strokeWidth":1,"roughness":0,"roundness":{"type":3,"value":8},"label":{"text":"GPU × 4","fontSize":20,"fontFamily":9}},
-       {"id":"stockage-a","type":"rectangle","x":280,"y":100,"width":160,"height":80,"strokeColor":"#04055A","backgroundColor":"#04055A","fillStyle":"solid","strokeWidth":1,"roughness":0,"roundness":{"type":3,"value":8},"label":{"text":"Stockage","fontSize":20,"fontFamily":9}}
+       {"id":"zone-a","type":"rectangle","role":"container","x":0,"y":40,"width":480,"height":240,"label":{"text":"Zone A","fontSize":24,"fontFamily":9}},
+       {"id":"gpu-a","type":"rectangle","role":"component","x":40,"y":100,"width":160,"height":80,"label":{"text":"GPU × 4","fontSize":20,"fontFamily":9}},
+       {"id":"stockage-a","type":"rectangle","role":"component","x":280,"y":100,"width":160,"height":80,"label":{"text":"Stockage","fontSize":20,"fontFamily":9}}
      ]}]
    }
    ```
 
-4. La réponse `added` donne un `id` par squelette et un `labelId` pour chaque
-   texte lié. Appeler de nouveau `patch_elements` avec une opération
-   `{"action":"patch","ids":["label-gpu-retourne","label-stockage-retourne"],"properties":{"strokeColor":"#FFFFFF"}}`
-   pour le contraste. Ces deux IDs sont des substitutions, pas des noms à deviner.
-   Sur `main`, `label` n'accepte que `text`, `fontSize` et `fontFamily` : ne pas
-   y ajouter `strokeColor`. Ne pas ajouter les champs de spec `role` ou `accent`.
+4. Le serveur crée le titre du conteneur au-dessus du cadre et choisit le contraste
+   des labels. `added` donne un `id` par squelette, `titleId` pour le titre du
+   conteneur et `labelId` pour les textes liés des composants. Conserver ces IDs ;
+   ne pas ajouter `strokeColor` dans `label`, qui accepte `text`, `fontSize`, `fontFamily`.
+   `accent: true` est réservé à l'élément ou au chemin mis en avant. Les rôles
+   `physical` et `logical` s'appliquent aux flèches/lignes ; `role` et `accent`
+   sont refusés sur le texte libre et sous un thème sans `style`, même avec `accent: false`.
 5. Conserver les IDs pour `align`, `group` ou `patch` ; ajouter au plus 100
    squelettes par opération, 500 par appel et 100 opérations par appel.
-   Contrôler ensuite [les neuf règles](style.md).
+   Appeler ensuite [le contrôle de style](#contrôler-le-style) et relire [les neuf règles](style.md).
+
+**Sans bloc `style` (`neutral`)**, ne pas passer `role` ni `accent`. Conserver les
+mêmes positions mais créer le titre de zone comme texte libre au-dessus du cadre.
+Pour une boîte sombre de la charte, fournir explicitement ces propriétés au
+squelette rectangle :
+
+```json
+{"strokeColor":"#04055A","backgroundColor":"#04055A","fillStyle":"solid","strokeWidth":1,"roughness":0,"roundness":{"type":3,"value":8}}
+```
+
+Pour la zone, choisir un fond clair `#EEF5FC` et `strokeStyle:"dashed"`.
+Après création, utiliser les `labelId` réellement renvoyés pour les labels sur
+fond sombre avec `patch_elements` :
+
+```json
+{"drawingId":"dessin-exemple","operations":[{"action":"patch","ids":["label-gpu-retourne","label-stockage-retourne"],"properties":{"strokeColor":"#FFFFFF"}}]}
+```
+
+Ces IDs sont des substitutions. Les propriétés d'un `patch` ne reçoivent aucun
+défaut de thème ; une scène fournie ou restaurée et les éléments existants non plus.
 
 Une alternative pour une structure logique rapide est
 `write_mermaid({mermaid:"flowchart LR\nA[Source] --> B[Destination]", create:{name:"Flux exemple"}})`.
@@ -221,22 +247,28 @@ Avant un remplacement, appliquer [la procédure des onglets ouverts](#onglets-ou
    ne recalcule pas l'état des ports. Contrôler les états après cette modification.
    Appliquer [C35](#onglets-ouverts-c35) avant toute suppression en cascade.
 
-Sur `main`, certains contours/câbles de façades sont encore à 2 px. Ne pas
-annoncer une conformité automatique au trait 1 px prévu par #41.
+Avec `itq`, les nouveaux câbles, châssis et échantillons de réseau de la légende
+ont un trait de 1 px. Les câbles et châssis existants gardent leur épaisseur.
+Un réseau nouveau sans couleur reste plein et évite l'accent (cinq couleurs,
+refus au sixième) ; une couleur explicite permet d'en ajouter davantage.
 
 ## Flux logiques
 
-Pour relier les deux boîtes de l'exemple, appeler `patch_elements` :
+Pour relier les deux boîtes de l'exemple, sous un thème avec `style`, appeler `patch_elements` :
 
 ```json
 {
   "drawingId":"dessin-exemple",
   "operations":[{"action":"add","elements":[
-    {"type":"arrow","start":{"id":"gpu-a"},"end":{"id":"stockage-a"},"strokeColor":"#04055A","strokeStyle":"dashed","strokeWidth":1,"roughness":0,"label":{"text":"1","fontSize":20,"fontFamily":9}},
-    {"type":"text","x":200,"y":200,"text":"1 · Données","fontSize":20,"fontFamily":9,"strokeColor":"#04055A","roughness":0}
+    {"type":"arrow","role":"logical","start":{"id":"gpu-a"},"end":{"id":"stockage-a"},"label":{"text":"1","fontSize":20,"fontFamily":9}},
+    {"type":"text","x":200,"y":200,"text":"1 · Données","fontSize":20,"fontFamily":9}
   ]}]
 }
 ```
+
+Sous `neutral`, omettre `role` et fournir le trait explicitement :
+`strokeColor:"#04055A"`, `strokeStyle:"dashed"`, `strokeWidth:1`, `roughness:0` ;
+pour le texte libre, préciser aussi la couleur sombre et `roughness:0`.
 
 Le couloir entre les rectangles va de x=200 à x=280, soit 80 unités : seul
 le numéro « 1 » reste sur la flèche. La clé « 1 · Données » est un texte libre
@@ -246,9 +278,37 @@ Inclure ce texte libre dans une sélection d'export partielle : il n'est pas li�
 
 Ce tracé automatique est direct, pas un routage orthogonal. Pour un coude
 explicite, une `arrow` peut fournir `x`, `y` et `points`, par exemple
-`{"type":"arrow","x":200,"y":140,"points":[[0,0],[40,0],[40,80],[80,80]],"strokeStyle":"dashed","strokeWidth":1,"roughness":0}`.
+`{"type":"arrow","role":"logical","x":200,"y":140,"points":[[0,0],[40,0],[40,80],[80,80]]}`
+sous un thème avec `style` ; sous `neutral`, reprendre le trait explicite ci-dessus.
 Sans `start`/`end`, cette polyligne n'est pas liée aux boîtes. Si les boîtes
 bougent, son tracé doit être revu. Le routeur de façades ne route pas ces flux.
+
+## Contrôler le style
+
+1. Après les écritures, appeler `check_style({drawingId:"dessin-exemple"})`.
+   Disponible dans `read-only`, `edit` et `full`, cet outil lit le dessin sans
+   écrire ni corriger ; les écarts sont des avertissements.
+2. Exiger **`checked: true`** avant d'interpréter `warnings`. Sans cette valeur,
+   le contrôle n'est pas validé : une lecture ou une validation en échec laisse
+   l'état inconnu, même sans erreur MCP et avec `warnings: []`. Signaler `reason`,
+   puis relire le dessin si possible, sans annoncer « conforme ».
+3. Lire la `version` contrôlée, `coverage` et `guidance`. Les règles S1/S2 portent
+   sur grille/tailles, S3 à S5 sur couleurs/accents/trait ; elles excluent les
+   éléments supprimés, façades, images et cadres. S6 peut examiner les légendes
+   de façades, sans valider leur gabarit. Ne pas étendre cette couverture à la
+   lisibilité ou à l'absence de chevauchement.
+4. Lire `expectedWarnings` et expliquer les écarts attendus sans réécrire en boucle.
+   `off-grid` peut être attendu pour un placement Mermaid **si sa provenance est
+   connue** ; `rough` est attendu pour les défauts de création de `neutral`.
+   Ne pas déduire la provenance Mermaid de la seule géométrie.
+5. Comparer la version contrôlée à celle de `get_drawing` et utiliser cette même
+   valeur comme `expectedVersion` de `export_png`. Si elles diffèrent, refaire
+   le contrôle sur la version courante. Inspecter obligatoirement le PNG à la
+   taille de présentation : texte, hiérarchie, contraste, croisements et légende.
+   Même `checked: true` avec zéro avertissement n'est pas une validation visuelle.
+
+Une correction décidée avec l'auteur reste une écriture ordinaire, soumise aux
+précautions de la recette concernée. En profil `read-only`, proposer les corrections.
 
 ## Export PNG/SVG
 
@@ -313,7 +373,6 @@ sélectionner un sous-ensemble ou signaler la ressource non exportable.
 
 | Fonction | Statut et usage prévu |
 | --- | --- |
-| `check_style` | **À venir**, #41. Valeurs du thème et contrôle côté serveur ; long guide dans [style.md](style.md), sans outil de guide serveur supplémentaire. Découvrir le schéma livré avant tout appel. |
 | `set_animation`, `export_animation` | **À venir**, #44. Stocker un scénario d'étapes puis exporter HTML/SVG animé, étapes PNG et, dans le lot vidéo, MP4/GIF. Aucun de ces exports n'est fourni aujourd'hui par les outils PNG/SVG fixes. |
 | `FACEPLATE_IMAGES_DIR` | **À venir**, #40 lot 1. Slot en lecture seule pour images et correspondances de ports fournies par l'utilisateur, avec repli sur façade dessinée. Ce n'est ni un outil MCP ni un paramètre `place`. |
 | `import-vssx` | **À venir**, #40 lot 2. CLI du dépôt MCP, pas outil MCP ; usage prévu ci-dessous, aucune syntaxe de commande promise. |
