@@ -32,7 +32,8 @@ des façades, le routage, le rendu et PowerPoint.
    Demander seulement les informations manquantes qui changent le résultat.
 2. Découvrir d'abord les outils **et leurs schémas** exposés par le profil courant,
    puis appeler `get_theme` s'il est disponible. Ne fournir que les champs proposés :
-   un ancien serveur peut ignorer des options inconnues et écrire quand même (C34).
+   le serveur actuel refuse toute option inconnue avant écriture (C34), mais un
+   ancien serveur peut l'ignorer et écrire quand même.
    Sur un serveur ancien ou de contrat incertain, **s'en tenir à la lecture** ;
    voir [la découverte des capacités](references/recipes.md#découvrir-les-capacités-c34).
 3. Pour un dessin existant, lire `get_drawing` avant de modifier. Préserver les

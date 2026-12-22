@@ -1,6 +1,6 @@
 # Recettes MCP
 
-Mise à jour du style vérifiée le 22 décembre 2026 dans le [README de main](https://github.com/FlorianCasse/MCPExcaliDash/blob/70c4fae6c376bba7f59dace785b1c28edb96db25/README.md),
+Style et contrats C34/C01 vérifiés le 22 décembre 2026 dans le [README de main](https://github.com/FlorianCasse/MCPExcaliDash/blob/70c4fae6c376bba7f59dace785b1c28edb96db25/README.md),
 la [spec de style, §8](https://github.com/FlorianCasse/MCPExcaliDash/blob/main/docs/specs/excalidash-style.md#8-prompts-et-cohérence-avec-le-skill),
 la clôture de #41 et la PR #91. Le dépôt serveur est privé ; les liens nécessitent
 un accès autorisé. Les autres recettes conservent leur vérification du 21 décembre
@@ -10,6 +10,7 @@ d'outils, pas des commandes shell. Remplacer les identifiants synthétiques par
 ceux réellement renvoyés ; ne pas rejouer les créations à l'aveugle.
 
 Accès direct : [capacités](#découvrir-les-capacités-c34), [profils](#profils-mcp_profile),
+[aperçu approuvé](#aperçu-et-version-approuvée-c01),
 [onglets ouverts](#onglets-ouverts-c35), [police et thème](#police-et-thème),
 [création](#créer-un-dessin), [façades](#façades), [câbles](#câbles-et-routage),
 [flux logiques](#flux-logiques), [exports](#export-pngsvg),
@@ -30,16 +31,56 @@ Accès direct : [capacités](#découvrir-les-capacités-c34), [profils](#profils
    comme brouillon ; faire vérifier la version/connexion par l'exploitant avant
    de reprendre l'édition. Le numéro MCP `0.1.0` ne suffit pas à identifier une
    révision de code. Un outil absent peut aussi être masqué par le profil.
-3. [C34 / #56](https://github.com/FlorianCasse/MCPExcaliDash/issues/56) : sur le
-   `main` vérifié, des options inconnues sont retirées avant traitement. Un succès
-   ne signifie donc pas qu'elles ont été appliquées. Par exemple, `frameID`,
-   `elementId` ou `frameIds` ne remplacent pas `frameId` ou `elementIds` : un export
-   peut porter sur **tout le dessin**. Contrôler le périmètre rendu avant remise.
-4. Ne jamais inventer `dryRun` ou `baseVersion` pour protéger une mutation : sur
-   ce serveur, `replace_scene` et un `patch_elements` de suppression peuvent écrire
-   malgré ces champs. `create_drawing` attend les champs au premier niveau,
-   pas un objet `scene`. L'absence d'aperçu ou de précondition livrée ne se contourne
-   pas avec des arguments futurs. Cette discipline client ne corrige pas le serveur.
+3. [C34 / #56](https://github.com/FlorianCasse/MCPExcaliDash/issues/56) : le serveur
+   actuel refuse les options inconnues avant toute écriture. `frameID`, `elementId`
+   ou `frameIds` ne remplacent pas `frameId` ou `elementIds`. Les **anciens** serveurs
+   pouvaient retirer ces clés et exporter tout le dessin malgré un succès ; ne
+   pas s'en servir pour tester une option. Contrôler le périmètre rendu avant remise.
+4. Ne pas inventer `dryRun`. Pour une écriture destructive sur le serveur actuel,
+   suivre [C01](#aperçu-et-version-approuvée-c01) : `preview_changes`, accord sur
+   les pertes, puis mêmes arguments avec `previewId` et `baseVersion`. Sur les
+   **anciens** serveurs, ces champs pouvaient être ignorés : ils ne les sécurisent
+   pas et la règle de lecture seule reste applicable. `create_drawing` attend
+   les champs au premier niveau, pas un objet `scene`.
+
+## Aperçu et version approuvée (C01)
+
+Ce parcours est disponible dans `edit` et `full`. Il est obligatoire pour
+`replace_scene`, une restauration locale par `restore_snapshot`, `write_mermaid`
+en `mode:"replace"` et un `patch_elements` contenant une suppression, même d'un
+élément ajouté dans le même lot. Un ajout seul n'exige pas d'aperçu.
+
+1. Lire la scène cible, puis appeler `preview_changes` avec `drawingId` et
+   `change`. Dans `change`, fournir `tool` et les arguments du changement, sans
+   `drawingId`, `previewId` ni `baseVersion`. L'aperçu ne modifie pas le dessin.
+2. Examiner avec l'auteur les pertes d'éléments, de liaisons et de ports, ainsi
+   que les fichiers conservés. Si une liste est tronquée, consulter la scène
+   complète avant accord. Appliquer aussi [C35](#onglets-ouverts-c35).
+3. Après accord, appeler le même outil sur le même dessin avec **exactement les
+   arguments examinés**, plus les `previewId` et `baseVersion` renvoyés. Ces valeurs
+   ne sont pas à deviner ; conserver le même processus serveur entre les appels.
+4. Version différente, conflit, aperçu absent ou arguments modifiés : refaire
+   l'aperçu et faire approuver son résultat. Ne pas remplacer seulement la version
+   par celle de l'erreur. Le serveur ne rejoue pas un remplacement approuvé sur une
+   version plus récente. Relire après une réponse incertaine avant toute répétition.
+
+Pour un remplacement Mermaid, l'aperçu reçoit par exemple :
+
+```json
+{"drawingId":"dessin-exemple","change":{"tool":"write_mermaid","mermaid":"flowchart LR\nA[Source] --> B[Destination]","mode":"replace"}}
+```
+
+Après accord, transmettre le même `mermaid` et `mode` à `write_mermaid`, avec
+`drawingId`, `previewId` et `baseVersion` issus de cet aperçu.
+Pour `replace_scene`, passer `change:{tool:"replace_scene", scene}` à l'aperçu,
+puis `replace_scene({drawingId, scene, previewId, baseVersion})` avec le même
+objet `scene` et les valeurs renvoyées. Les noms sans valeur dans ces deux
+formules désignent les données conservées, pas des arguments à envoyer tels quels.
+
+Une restauration par MCP exige un repère `local:…` et ce même parcours avec
+`change:{tool:"restore_snapshot", snapshotId}`. Les snapshots backend sont
+refusés par le MCP ; utiliser un repère local ou l'éditeur. Les repères locaux
+ne remplacent pas une sauvegarde durable et les fichiers sont fusionnés par union.
 
 ## Profils MCP_PROFILE
 
@@ -62,8 +103,9 @@ fichier. `refresh_pptx` n'écrit pas dans ExcaliDash, il retourne une présentat
 Avant **tout remplacement, toute restauration ou toute suppression en cascade
 par le MCP**, fermer ou recharger **tous** les onglets ExcaliDash ouverts sur ce
 dessin, puis rouvrir depuis le serveur après l'opération. Cela couvre
-`replace_scene`, `write_mermaid` en `mode:"replace"`, `restore_snapshot` (source
-locale ou backend) et `patch_elements`/`delete` avec ses textes liés supprimés.
+`replace_scene`, `write_mermaid` en `mode:"replace"`, la restauration locale
+par `restore_snapshot` et `patch_elements`/`delete` avec ses textes liés supprimés.
+Pour une restauration backend effectuée dans l'éditeur, garder la même précaution.
 
 1. Lire la cible complète, sa version et les éléments affectés. Préférer une
    copie de travail pour une présentation ; sur place, conserver une référence
@@ -74,10 +116,10 @@ locale ou backend) et `patch_elements`/`delete` avec ses textes liés supprimés
    avant l'appel et ne plus y éditer jusqu'à la réouverture finale. Demander aux
    autres éditeurs concernés de faire de même. Si l'isolement ne peut pas être
    confirmé, différer l'opération destructive et préparer le delta hors serveur.
-3. Effectuer uniquement l'opération convenue avec les champs réellement exposés.
-   Sur conflit ou réponse incertaine, relire avant de réessayer ; ne pas rejouer
-   aveuglément. Le serveur actuel peut réappliquer un remplacement à une version
-   plus récente : son contrôle de version ne garantit pas le delta approuvé.
+3. Effectuer uniquement l'opération convenue selon [C01](#aperçu-et-version-approuvée-c01).
+   Sur conflit, demander un nouvel aperçu et un nouvel accord ; le remplacement
+   approuvé n'est pas rejoué sur une version plus récente. Sur réponse incertaine,
+   relire avant de réessayer.
 4. Relire la scène persistée avec `get_drawing`, vérifier retraits, ordre et valeurs,
    puis rouvrir le dessin **depuis le serveur** (ou recharger de nouveau les onglets
    conservés) avant de reprendre l'édition. Inspecter le PNG de la scène finale.
@@ -173,11 +215,14 @@ Une alternative pour une structure logique rapide est
 `write_mermaid({mermaid:"flowchart LR\nA[Source] --> B[Destination]", create:{name:"Flux exemple"}})`.
 Fournir exactement une cible : `create` **ou** `drawingId`. Sur un dessin
 existant, `mode:"append"` est le défaut et place le diagramme en dessous ;
-`mode:"replace"` efface les éléments existants. Le style et le tracé issus du
+`mode:"replace"` remplace les éléments existants et exige [l'aperçu C01](#aperçu-et-version-approuvée-c01),
+puis les mêmes arguments avec `previewId` et `baseVersion` approuvés.
+Le style et le tracé issus du
 convertisseur peuvent nécessiter des retouches : Mermaid ne garantit pas la charte.
 `mermaid_to_excalidraw({mermaid:...})` convertit sans sauvegarder. Réserver
-`replace_scene({drawingId, scene:{elements, appState, files}})` aux remplacements
-complets voulus ; le backend fusionne les fichiers au lieu d'en garantir la suppression.
+`replace_scene({drawingId, scene, previewId, baseVersion})` aux remplacements
+complets voulus : `scene` contient `elements`, `appState`, `files`, comme dans
+l'aperçu approuvé. Le backend fusionne les fichiers au lieu d'en garantir la suppression.
 Avant un remplacement, appliquer [la procédure des onglets ouverts](#onglets-ouverts-c35).
 
 ## Façades
@@ -243,7 +288,7 @@ Avant un remplacement, appliquer [la procédure des onglets ouverts](#onglets-ou
    retouches manuelles de tracé. Un câble existant impossible à router peut être
    conservé et signalé ; ce n'est pas une validation réussie.
 6. Les câbles ont des IDs générés, pas d'opération `disconnect` dédiée. Une
-   suppression demandée passe par `patch_elements`/`delete` ; supprimer un câble
+   suppression demandée passe par `patch_elements`/`delete` après [C01](#aperçu-et-version-approuvée-c01) ; supprimer un câble
    ne recalcule pas l'état des ports. Contrôler les états après cette modification.
    Appliquer [C35](#onglets-ouverts-c35) avant toute suppression en cascade.
 
