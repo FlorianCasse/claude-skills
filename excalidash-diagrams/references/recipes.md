@@ -1,6 +1,6 @@
 # Recettes MCP
 
-Style et contrats C34/C01 vérifiés le 22 décembre 2026 dans le [README de main](https://github.com/FlorianCasse/MCPExcaliDash/blob/70c4fae6c376bba7f59dace785b1c28edb96db25/README.md),
+Style, contrats C34/C01 et statuts #40/#44 vérifiés le 22 décembre 2026 dans le [README de main](https://github.com/FlorianCasse/MCPExcaliDash/blob/70c4fae6c376bba7f59dace785b1c28edb96db25/README.md),
 la [spec de style, §8](https://github.com/FlorianCasse/MCPExcaliDash/blob/main/docs/specs/excalidash-style.md#8-prompts-et-cohérence-avec-le-skill),
 la clôture de #41 et la PR #91. Le dépôt serveur est privé ; les liens nécessitent
 un accès autorisé. Les autres recettes conservent leur vérification du 21 décembre
@@ -16,7 +16,7 @@ Accès direct : [capacités](#découvrir-les-capacités-c34), [profils](#profils
 [flux logiques](#flux-logiques), [exports](#export-pngsvg),
 [contrôle de style](#contrôler-le-style),
 [téléchargement](#lien-de-téléchargement), [PowerPoint](#refresh_pptx),
-[fonctions à venir](#fonctions-à-venir--ne-pas-exécuter).
+[autres fonctions et statuts](#autres-fonctions-et-statuts).
 
 ## Découvrir les capacités (C34)
 
@@ -414,20 +414,22 @@ sélectionner un sous-ensemble ou signaler la ressource non exportable.
    `refresh-pptx` existante et à l'aide du dépôt serveur, sans inventer d'outil MCP.
    L'option `embedFonts` n'est pas un argument de `refresh_pptx` sur `main`.
 
-## Fonctions à venir : ne pas exécuter
+## Autres fonctions et statuts
 
 | Fonction | Statut et usage prévu |
 | --- | --- |
-| `set_animation`, `export_animation` | **À venir**, #44. Stocker un scénario d'étapes puis exporter HTML/SVG animé, étapes PNG et, dans le lot vidéo, MP4/GIF. Aucun de ces exports n'est fourni aujourd'hui par les outils PNG/SVG fixes. |
-| `FACEPLATE_IMAGES_DIR` | **À venir**, #40 lot 1. Slot en lecture seule pour images et correspondances de ports fournies par l'utilisateur, avec repli sur façade dessinée. Ce n'est ni un outil MCP ni un paramètre `place`. |
-| `import-vssx` | **À venir**, #40 lot 2. CLI du dépôt MCP, pas outil MCP ; usage prévu ci-dessous, aucune syntaxe de commande promise. |
+| `set_animation`, `export_animation` | **Livrés**, #44 lot 1, dans `edit` et `full` : scénario, étapes en images (ZIP) et page HTML. Les étapes SVG sont fixes ; vidéo MP4/GIF, SVG animé et étapes PowerPoint restent **à venir**. Découvrir les schémas avant usage. |
+| `FACEPLATE_IMAGES_DIR` | **Livré**, #40. Slot de catalogue en lecture seule pour images et correspondances de ports fournies par l'utilisateur, avec repli sur façade dessinée. Ce n'est ni un outil MCP ni un paramètre `place`. |
+| `import-vssx` | **Livrée**, #40. CLI facultative du dépôt serveur, pas outil MCP ; lire son aide et le README avant usage. |
 
-### Scénario d'animation explicite (à venir, #44)
+### Scénario d'animation explicite (#44, lot 1 livré)
 
-`set_animation` et `export_animation` restent **à venir** dans
-[l'issue #44](https://github.com/FlorianCasse/MCPExcaliDash/issues/44). Ne pas les
-appeler et ne pas inventer leur JSON. Aujourd'hui, préparer un scénario textuel
-et un export PNG fixe ; annoncer précisément ces seuls livrables obtenus.
+`set_animation` et `export_animation` sont livrés pour le lot 1 de
+[#44](https://github.com/FlorianCasse/MCPExcaliDash/issues/44) : scénario, étapes
+en images et page HTML. Redécouvrir les schémas avant usage, sans inventer leur
+JSON. Le plan ci-dessous reste un scénario de composition, pas une recette
+d'appel. Si ces outils sont absents de la connexion, livrer le scénario textuel
+et un export PNG fixe ; annoncer seulement les livrables réellement obtenus.
 
 Choisir **six étapes au plus**, selon le trajet et la décision à raconter, sur
 un dessin de présentation dédié. Ne pas retenir le scénario implicite par ordre
@@ -451,36 +453,33 @@ et réseaux concernés, l'effet, l'ordre, le sens du flux et la durée souhaité
 Un pointillé seul ne définit pas un flux animé. Résoudre les cibles à la même
 version et revalider après tout changement ; ne pas fusionner silencieusement
 des étapes choisies. Estimer durée et taille, puis contrôler les textes à la
-résolution du support avant la future capture.
+résolution du support avant la capture.
 
 L'animation envisagée porte sur le dessin entier : des éléments non ciblés peuvent
 rester visibles. Une sélection d'effet n'est pas un recadrage ni une expurgation ;
 la copie de présentation doit contenir seulement ce qui peut être remis.
-Après livraison de #44, redécouvrir les schémas et les limites effectifs avant de
-choisir les sorties : étapes PNG pour insertion manuelle et repli fixe, HTML
-autonome pour replay/pas à pas, état final en mouvement réduit ; MP4/GIF après
-livraison et vérification dans les lecteurs visés. Les étapes PowerPoint restent
-**à venir** ; `refresh_pptx` sur `main` ne gère pas les fragments d'étape et ne
-crée pas de diapositives successives.
+Le lot 1 permet les étapes en images pour insertion manuelle et repli fixe et
+le HTML autonome pour replay/pas à pas, avec état final en mouvement réduit.
+Les étapes SVG fixes ne sont pas un SVG animé. MP4/GIF, SVG animé et étapes
+PowerPoint restent **à venir** ; `refresh_pptx` ne crée pas de diapositives successives.
 
-### Usage prévu de la CLI import-vssx (à venir)
+### Usage de la CLI import-vssx (livrée)
 
-L'utilisateur lance cette CLI dans le dépôt MCP sur ses propres fichiers `.vssx`,
-après livraison du lot 2 et lecture de son aide effective. Ne pas inventer de
-nom de script npm, de flags ou de commande actuellement exécutable.
+La CLI facultative `import-vssx` et les images de façades sont livrées (#40).
+Le parcours ci-dessous est un rappel de préparation ; il ne fournit pas de
+commande d'import. L'utilisateur lit le README et l'aide effective dans le dépôt
+serveur avant de traiter ses propres fichiers `.vssx`. Ne pas inventer de flags.
 
 1. Lister les formes : nom, taille, images et points de connexion. L'utilisateur
    choisit une forme et un nom de modèle ; le nom du fichier n'est pas le modèle.
-2. Importer l'image et produire une correspondance de ports dans le futur slot
-   `FACEPLATE_IMAGES_DIR`. PNG/JPEG/BMP d'abord ; conversion EMF ultérieure ou
-   dépendance optionnelle de l'importeur, jamais exigée par le serveur.
-3. Ignorer les sous-formes vectorielles ; regrouper les points en ports de façon
-   déterministe et corrigeable. Sans point exploitable, utiliser une correspondance
-   manuelle. Plusieurs images peuvent nécessiter une composition par l'importeur.
+2. Importer l'image et produire une correspondance de ports dans le slot livré
+   `FACEPLATE_IMAGES_DIR`. PNG, JPEG, BMP et EMF sont pris en charge par la CLI ;
+   lire son aide pour les conversions et dépendances nécessaires.
+3. Vérifier les ports proposés et les corriger si nécessaire ; le nom d'une forme
+   ne suffit pas à certifier l'emplacement des ports.
 4. Vérifier le calage des ancres et l'échelle commune 19 pouces/hauteur en U avant
    de mélanger façades dessinées et images. L'utilisateur vérifie ses droits d'usage.
 
 Ne télécharger, ouvrir ou extraire aucun stencil constructeur pour illustrer
-ce skill. Aucune image ni stencil n'y est fourni. Ces étapes décrivent une
-fonction future, pas une autorisation de traiter des fichiers réels pendant
-la rédaction du skill. Voir les décisions de l'[issue #40](https://github.com/FlorianCasse/MCPExcaliDash/issues/40).
+ce skill. Aucune image ni stencil n'y est fourni. La rédaction du skill n'autorise
+pas à traiter des fichiers réels. Voir les décisions de l'[issue #40](https://github.com/FlorianCasse/MCPExcaliDash/issues/40).

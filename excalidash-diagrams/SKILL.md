@@ -63,16 +63,17 @@ Voir [la procédure détaillée](references/recipes.md#onglets-ouverts-c35).
 
 Pour une animation, choisir explicitement **six étapes au plus** racontant le trajet,
 sur une copie de présentation. Le scénario implicite du cas étudié durerait environ
-33 s. L'animation reste **à venir** (#44) : livrer le scénario et un export fixe ;
-voir [le scénario en six temps](references/recipes.md#scénario-danimation-explicite-à-venir-44).
+33 s. Le lot 1 d'animation (#44) est livré : `set_animation` et `export_animation`
+permettent les étapes en images et la page HTML. Découvrir les schémas avant usage ;
+voir [le scénario en six temps](references/recipes.md#scénario-danimation-explicite-44-lot-1-livré).
 
 ## Disponibilité des fonctions
 
 `check_style` est disponible en lecture seule dans les trois profils.
-Les recettes distinguent les outils existants des fonctions **à venir** :
-`set_animation` et `export_animation`
-(#44), le slot `FACEPLATE_IMAGES_DIR` (#40, lot 1) et la CLI `import-vssx`
-(#40, lot 2). Ne pas les appeler tant qu'ils ne sont pas livrés et disponibles.
+Le lot 1 de #44 (étapes en images et HTML), les images de façades via le slot
+`FACEPLATE_IMAGES_DIR` et la CLI `import-vssx` (#40) sont livrés. La CLI n'est pas
+un outil MCP ; découvrir les schémas et lire l'aide avant usage. La vidéo MP4/GIF,
+le SVG animé et les étapes PowerPoint restent **à venir** ; ne pas les promettre.
 Le long guide de style reste ici ; le serveur porte les valeurs du thème et le contrôle.
 
 ## Si le serveur n'est pas joignable

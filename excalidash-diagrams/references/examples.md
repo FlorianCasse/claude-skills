@@ -25,8 +25,9 @@ Ces demandes sont synthétiques. Demander les entrées manquantes de la
 - « Actualise les images liées de ce PowerPoint depuis ExcaliDash.
   Rends un nouveau fichier et indique les images ignorées ou en erreur. »
 - « Prépare l'ordre d'apparition et les flux de ce schéma pour une animation.
-  Si les outils d'animation sont encore à venir, donne le scénario et un export fixe. »
+  Vérifie si la connexion expose le lot 1 : étapes en images et page HTML.
+  Sinon, donne le scénario et un export fixe. »
 - « Explique comment l'importeur CLI de stencils fourni par l'utilisateur
-  doit fonctionner ; distingue ce qui est à venir et ce qui existe déjà. »
+  fonctionne ; vérifie son aide avant de proposer une commande. »
 - « Le MCP est inaccessible : prépare le plan et le tableau de ports sans
   annoncer que le dessin a été enregistré ni les exports produits. »

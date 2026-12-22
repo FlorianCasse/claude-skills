@@ -199,7 +199,8 @@ Ne pas certifier puissance, refroidissement, charge ou profondeur à partir du d
 
 **Suffisance** : recette suffisante pour l'occupation en U ; aucun outil serveur
 dédié nécessaire. Le catalogue actuel ne couvre pas toutes les faces ni tous les
-modèles ; le slot d'images **à venir** ne doit pas être supposé disponible.
+modèles ; le slot d'images est livré, mais sa configuration et les vues disponibles
+doivent être vérifiées dans la connexion courante.
 
 ## 4. Flux réseau
 
@@ -230,9 +231,10 @@ demande porte sur un flux logique ou du câblage physique.
    ne suffit pas. Corail pour un seul parcours ; autres flux navy/gris.
    Pour des câbles de ports physiques, basculer vers `edit_faceplates`/`connect`.
 4. Exporter le résultat fixe avec `export_png` ou `export_svg`. Une demande
-   animée suit [six étapes explicites au plus](recipes.md#scénario-danimation-explicite-à-venir-44)
-   et reste un scénario textuel tant que `set_animation` et
-   `export_animation` sont **à venir** ; ne pas promettre de vidéo produite.
+   animée suit [six étapes explicites au plus](recipes.md#scénario-danimation-explicite-44-lot-1-livré).
+   `set_animation` et `export_animation` livrent les étapes en images et la page
+   HTML (lot 1) ; découvrir leurs schémas avant usage. MP4/GIF, SVG animé et
+   étapes PowerPoint restent **à venir**.
 
 **Vue projetable** : statut observé/à valider sur le parcours principal en première
 vue, puis vues réseau ; quelques zones et étapes lisibles, avec les retours
@@ -243,5 +245,5 @@ pas de confusion entre port de protocole et port de façade, aucune règle
 pare-feu ou liaison déduite sans information fournie.
 
 **Suffisance** : recette suffisante pour les flux fixes ; aucun outil serveur
-dédié nécessaire. L'animation attend les outils génériques de #44, pas un outil
-de modèle « flux réseau ».
+dédié nécessaire. Le lot 1 d'animation utilise les outils génériques de #44 ;
+il ne nécessite pas d'outil de modèle « flux réseau ».
